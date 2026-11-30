@@ -44,7 +44,11 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   const hasPrice = p => typeof p.price === "number" && isFinite(p.price) && p.price > 0;
-  const isOut = p => p.inStock === false;
+  // Stock from the admin page: inStock false or qty 0 = out of stock; qty null = not counted
+  const isOut = p => p.inStock === false || p.qty === 0;
+  const counted = p => typeof p.qty === "number";
+  const maxQty = p => (counted(p) ? Math.min(p.qty, 999) : 999);
+  const LOW_STOCK = 5;
   const money = n => CURRENCY + (Number.isInteger(n) ? String(n) : n.toFixed(2));
   const tint = p => TINTS[p.art] || "#FFF2F7";
   const artSVG = name => `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#art-${esc(name)}"></use></svg>`;
@@ -109,18 +113,29 @@
       if (typeof s.inStock === "boolean") p.inStock = s.inStock;
       if (s.price === null) p.price = null;
       else if (typeof s.price === "number" && isFinite(s.price) && s.price > 0 && s.price < 100000) p.price = Math.round(s.price * 100) / 100;
+      if (s.qty === null) p.qty = null;
+      else if (Number.isInteger(s.qty) && s.qty >= 0 && s.qty < 100000) p.qty = s.qty;
     });
     return true;
   }
-  // Treats that went out of stock since the customer filled their box are taken out.
-  function dropOutOfStock() {
-    const gone = PRODUCTS.filter(p => isOut(p) && box[p.id]);
-    if (!gone.length) return;
-    gone.forEach(p => { delete box[p.id]; });
+  // The customer's saved box is matched to today's stock: sold-out treats are
+  // taken out and quantities are cut down to what's left.
+  function fitBoxToStock() {
+    const gone = [], cut = [];
+    PRODUCTS.forEach(p => {
+      if (!box[p.id]) return;
+      if (isOut(p)) { delete box[p.id]; gone.push(p); }
+      else if (box[p.id] > maxQty(p)) { box[p.id] = maxQty(p); cut.push(p); }
+    });
+    if (!gone.length && !cut.length) return;
     store.set(KEY_BOX, box);
-    toast(gone.length === 1
+    if (gone.length && cut.length) toast("Some treats sold out or are running low, so your box was updated");
+    else if (gone.length) toast(gone.length === 1
       ? `${gone[0].name} is out of stock, so it was taken out of your box`
       : `${gone.length} treats are out of stock, so they were taken out of your box`);
+    else toast(cut.length === 1
+      ? `Only ${cut[0].qty} ${cut[0].name} left, so your box was updated`
+      : "Some treats are running low, so your box was updated");
   }
   function totals() {
     let total = 0, unpriced = 0;
@@ -138,10 +153,13 @@
       keepFocus(() => refreshControls(id));
       return;
     }
+    const capped = qty > maxQty(p) && qty > before;
+    if (capped) qty = Math.max(before, maxQty(p));
     if (qty > 0) box[id] = qty; else delete box[id];
     store.set(KEY_BOX, box);
     keepFocus(() => { refreshControls(id); renderBox(); });
-    if (scope === "card") {
+    if (capped) toast(`Sorry, there ${p.qty === 1 ? "is" : "are"} only ${p.qty} ${p.name} left`);
+    else if (scope === "card") {
       if (qty > before) { toast(`${before ? "Another" : "Added"} ${p.name} ${before ? "added" : "to your box"}`, true); bump(); }
       else if (qty === 0 && before) toast(`Removed ${p.name}`);
     }
@@ -169,7 +187,7 @@
     const n = esc(p.name);
     return `<div class="stepper" role="group" aria-label="${n} quantity">
       <button type="button" data-act="dec" data-id="${esc(p.id)}" data-scope="${scope}" aria-label="One less ${n}">${ICONS.minus}</button>
-      <input type="number" inputmode="numeric" min="0" max="999" value="${q}" data-act="qty" data-id="${esc(p.id)}" data-scope="${scope}" aria-label="How many ${n}">
+      <input type="number" inputmode="numeric" min="0" max="${maxQty(p)}" value="${q}" data-act="qty" data-id="${esc(p.id)}" data-scope="${scope}" aria-label="How many ${n}">
       <button type="button" data-act="inc" data-id="${esc(p.id)}" data-scope="${scope}" aria-label="One more ${n}">${ICONS.plus}</button>
     </div>`;
   }
@@ -184,7 +202,8 @@
     const includes = Array.isArray(p.includes) && p.includes.length
       ? `<p class="includes-title">Includes:</p><ul class="includes">${p.includes.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`
       : "";
-    const out = isOut(p) ? `<span class="out-tag">Out of stock</span>` : "";
+    const out = isOut(p) ? `<span class="out-tag">Out of stock</span>`
+      : counted(p) && p.qty <= LOW_STOCK ? `<span class="out-tag low-tag">Only ${p.qty} left</span>` : "";
     return `<article class="card reveal${isOut(p) ? " is-out" : ""}" data-cat="${esc(p.category)}" data-id="${esc(p.id)}">
       <div class="card-art${p.photo ? " has-photo" : ""}" style="--tint:${tint(p)}">${media(p, true)}${badge}${out}</div>
       <div class="card-body"><h3>${esc(p.name)}</h3><p>${esc(p.description)}</p>${includes}</div>
@@ -545,7 +564,8 @@
 
   function renderContact() {
     const items = [];
-    if (WA) items.push({ href: `https://wa.me/${WA}`, ic: ICONS.chat, title: "WhatsApp", text: BIZ.phoneDisplay || localNumber(WA), ext: true });
+    const waText = BIZ.showNumber === false ? "Chat to us on WhatsApp" : (BIZ.phoneDisplay || localNumber(WA));
+    if (WA) items.push({ href: `https://wa.me/${WA}`, ic: ICONS.chat, title: "WhatsApp", text: waText, ext: true });
     if (EMAIL) items.push({ href: `mailto:${EMAIL}`, ic: ICONS.mail, title: "Email", text: EMAIL });
     if (BIZ.area) items.push({ ic: ICONS.pin, title: "Based in", text: BIZ.area });
     if (BIZ.instagram) items.push({ href: BIZ.instagram, ic: ICONS.insta, title: "Instagram", text: handle(BIZ.instagram), ext: true });
@@ -636,7 +656,7 @@
 
   // The treat cards wait (briefly) for today's stock & prices from the admin page
   loadStock().then(() => {
-    dropOutOfStock();
+    fitBoxToStock();
     renderCards();
     renderFromPrices();
     renderBox();

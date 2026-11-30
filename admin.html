@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/styles.css?v=3">
-  <link rel="stylesheet" href="css/admin.css?v=1">
-  <script src="js/config.js?v=7" defer></script>
-  <script src="js/admin.js?v=1" defer></script>
+  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/admin.css?v=2">
+  <script src="js/config.js?v=8" defer></script>
+  <script src="js/admin.js?v=2" defer></script>
 </head>
 <body class="admin">
 
@@ -32,35 +32,70 @@
 </header>
 
 <main class="a-wrap a-main">
-  <p class="a-intro">
-    Tap a switch to mark a treat <b class="ok">In stock</b> or <b class="no">Out of stock</b>.
-    To change a price, type it in the box. Leave a box empty for "Price on request".
-    Then press <b>Save changes</b> at the bottom.
-  </p>
 
-  <section class="a-card a-setup" id="setup" hidden aria-labelledby="setup-title">
-    <h2 id="setup-title">Set up this phone (one time)</h2>
-    <p id="setup-why">To save changes, this phone needs the website key from Mike.</p>
-    <label class="a-label" for="key-input">Website key</label>
-    <input class="input" id="key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste the key here">
-    <p class="a-msg" id="setup-msg" role="alert"></p>
-    <div class="a-actions">
-      <button type="button" class="btn" id="key-save">Save key</button>
-      <button type="button" class="btn btn-ghost" id="key-cancel">Not now</button>
-    </div>
+  <!-- Password screen -->
+  <section class="a-card a-lock" id="lock" hidden aria-labelledby="lock-title">
+    <h2 id="lock-title">🔒 Admin password</h2>
+    <p>Type the password to change stock and prices.</p>
+    <form id="lock-form" novalidate>
+      <label class="a-label" for="lock-pw">Password</label>
+      <input class="input" id="lock-pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label class="a-check"><input type="checkbox" id="remember" checked> Keep me signed in on this phone</label>
+      <p class="a-msg" id="lock-msg" role="alert"></p>
+      <div class="a-actions">
+        <button type="submit" class="btn" id="lock-btn">Unlock</button>
+      </div>
+    </form>
   </section>
 
-  <div class="a-list" id="list" aria-live="polite"></div>
+  <!-- First-time setup, change password, or replace the website key -->
+  <section class="a-card a-setup" id="setup" hidden aria-labelledby="setup-title">
+    <h2 id="setup-title">Set up the admin page</h2>
+    <p id="setup-why"></p>
+    <form id="setup-form" novalidate>
+      <div id="key-field">
+        <label class="a-label" for="key-input">GitHub website key</label>
+        <input class="input" id="key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…">
+      </div>
+      <div id="pw-fields">
+        <label class="a-label" for="pw1">Admin password</label>
+        <input class="input" id="pw1" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <label class="a-label" for="pw2">Type the password again</label>
+        <input class="input" id="pw2" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <p class="a-hint">At least 8 characters. A few words are easy to remember and hard to guess, e.g. <i>pink pops on fridays</i>.</p>
+      </div>
+      <p class="a-msg" id="setup-msg" role="alert"></p>
+      <div class="a-actions">
+        <button type="submit" class="btn" id="setup-btn">Save</button>
+        <button type="button" class="btn btn-ghost" id="setup-cancel" hidden>Cancel</button>
+      </div>
+    </form>
+  </section>
 
-  <p class="a-foot">
-    <a href="./" target="_blank" rel="noopener">Open the website</a>
-    <span aria-hidden="true">·</span>
-    <button type="button" class="a-link" id="setup-open">Set up this phone</button><button type="button" class="a-link" id="key-forget" hidden>Remove the key from this phone</button>
-  </p>
-  <p class="a-tip">Tip: add this page to your home screen so it's one tap away.</p>
+  <!-- The treat list (only after unlocking) -->
+  <div id="editor" hidden>
+    <p class="a-intro">
+      Type <b>how many</b> you have of each treat in <b>Qty</b>. At <b>0</b> it shows <b class="no">Out of stock</b>;
+      leave Qty empty if you're not counting. You can also just flip the switch.
+      Change a price in the <b>R</b> box (empty = "Price on request"). Then press <b>Save changes</b>.
+    </p>
+    <p class="a-note">The website doesn't count WhatsApp orders by itself, so update the Qty after you confirm an order.</p>
+
+    <div class="a-list" id="list" aria-live="polite"></div>
+
+    <p class="a-foot">
+      <a href="./" target="_blank" rel="noopener">Open the website</a>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="a-link" id="change-pw">Change password</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="a-link" id="sign-out">Lock</button>
+    </p>
+    <p class="a-tip">Tip: add this page to your home screen so it's one tap away.
+      <button type="button" class="a-link a-small" id="replace-key">Replace website key</button></p>
+  </div>
 </main>
 
-<div class="a-bar" id="bar">
+<div class="a-bar" id="bar" hidden>
   <div class="a-wrap a-bar-in">
     <span class="a-changes" id="changes">No changes yet</span>
     <button type="button" class="btn" id="save-btn" disabled>Save changes</button>

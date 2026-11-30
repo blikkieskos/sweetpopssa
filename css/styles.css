@@ -293,6 +293,7 @@ button { font: inherit; }
   background: var(--ink); color: #fff; padding: 5px 13px; border-radius: 999px;
   box-shadow: 0 3px 0 rgba(0, 0, 0, .25);
 }
+.out-tag.low-tag { background: var(--gold); color: var(--ink); box-shadow: 0 3px 0 #C98500; }
 .card.is-out .card-art img, .card.is-out .card-art svg { filter: grayscale(.8); opacity: .65; }
 .card.is-out .price { color: var(--muted); }
 .out-note { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; color: var(--muted); text-align: right; line-height: 1.15; }

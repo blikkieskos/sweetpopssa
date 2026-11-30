@@ -21,6 +21,10 @@ window.SWEETPOPS = {
     // How the number is shown on the site, e.g. "082 123 4567" (optional).
     phoneDisplay: "068 834 9757",
 
+    // false = don't print the number on the site (the WhatsApp buttons still work;
+    // WhatsApp itself shows the number once a customer opens the chat).
+    showNumber: false,
+
     // Optional second way to order, e.g. "orders@sweetpops.co.za".
     email: "",
 
@@ -54,7 +58,10 @@ window.SWEETPOPS = {
     repo: "blikkieskos/sweetpopssa",
     branch: "main",
     path: "data/stock.json",
-    url: "https://blikkieskos.github.io/sweetpopssa/data/stock.json"
+    url: "https://blikkieskos.github.io/sweetpopssa/data/stock.json",
+    // The admin password lock: the GitHub website key, encrypted with the admin password.
+    lockPath: "data/admin-key.json",
+    lockUrl: "https://blikkieskos.github.io/sweetpopssa/data/admin-key.json"
   },
 
   // Filter buttons above the flavours (only categories that have treats are shown).
