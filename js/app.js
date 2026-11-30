@@ -19,7 +19,10 @@
   const TINTS = {
     "oreo-dark": "#FCE3EC", "oreo-white": "#FFF1CF", "oreo-pink": "#FDE0EC",
     "bark-classic": "#F7E8DA", "bark-nut": "#FFF0D3", "bark-fruit": "#FCE3E6",
-    "minibars": "#FFF1CF"
+    "minibars": "#FFF1CF",
+    "pop-flower": "#E2F0FB", "pop-heart": "#E2F0FB", "pop-monster": "#E2F0FB",
+    "pop-choc": "#FCE3EC", "oreo-holly": "#E5F5E7", "pretzel": "#FFF0D3",
+    "reindeer": "#FDE6E6", "nutbar": "#FCE3EC", "giftbox": "#F6EADB", "happybox": "#FFF1CF"
   };
 
   const ICONS = {
@@ -44,6 +47,10 @@
   const money = n => CURRENCY + (Number.isInteger(n) ? String(n) : n.toFixed(2));
   const tint = p => TINTS[p.art] || "#FFF2F7";
   const artSVG = name => `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#art-${esc(name)}"></use></svg>`;
+  // A real photo when one is set in config.js, otherwise the drawing
+  const media = (p, alt) => p.photo
+    ? `<img src="${esc(p.photo)}" alt="${alt ? esc(p.name) : ""}" loading="lazy" decoding="async">`
+    : artSVG(p.art);
   const plural = (n, one, many) => (n === 1 ? one : many);
 
   const store = {
@@ -126,10 +133,14 @@
     return `<button type="button" class="btn btn-sm" data-act="inc" data-id="${esc(p.id)}" data-scope="card">${ICONS.plus}<span>Add to box</span></button>`;
   }
   function cardHTML(p) {
-    const badge = p.badge ? `<span class="badge${/new/i.test(p.badge) ? " badge-new" : ""}">${esc(p.badge)}</span>` : "";
+    const badgeClass = /new/i.test(p.badge) ? " badge-new" : /christmas/i.test(p.badge) ? " badge-xmas" : /mix/i.test(p.badge) ? " badge-blue" : "";
+    const badge = p.badge ? `<span class="badge${badgeClass}">${esc(p.badge)}</span>` : "";
+    const includes = Array.isArray(p.includes) && p.includes.length
+      ? `<p class="includes-title">Includes:</p><ul class="includes">${p.includes.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`
+      : "";
     return `<article class="card reveal" data-cat="${esc(p.category)}" data-id="${esc(p.id)}">
-      <div class="card-art" style="--tint:${tint(p)}">${artSVG(p.art)}${badge}</div>
-      <div class="card-body"><h3>${esc(p.name)}</h3><p>${esc(p.description)}</p></div>
+      <div class="card-art${p.photo ? " has-photo" : ""}" style="--tint:${tint(p)}">${media(p, true)}${badge}</div>
+      <div class="card-body"><h3>${esc(p.name)}</h3><p>${esc(p.description)}</p>${includes}</div>
       <div class="card-foot">${priceHTML(p)}<div class="ctl" data-ctl="${esc(p.id)}">${controlsHTML(p)}</div></div>
     </article>`;
   }
@@ -168,7 +179,7 @@
     lines().forEach(({ p, qty }) => { for (let i = 0; i < qty && units.length < MAX; i++) units.push(p); });
     const overflow = n > MAX ? n - (MAX - 1) : 0;
     const shown = overflow ? units.slice(0, MAX - 1) : units;
-    let html = shown.map((p, i) => `<div class="slot filled${i >= shownSlots ? " new" : ""}" style="--tint:${tint(p)}" title="${esc(p.name)}">${artSVG(p.art)}</div>`).join("");
+    let html = shown.map((p, i) => `<div class="slot filled${i >= shownSlots ? " new" : ""}${p.photo ? " has-photo" : ""}" style="--tint:${tint(p)}" title="${esc(p.name)}">${media(p)}</div>`).join("");
     if (overflow) html += `<div class="slot more">+${overflow}</div>`;
     const used = shown.length + (overflow ? 1 : 0);
     const totalSlots = Math.max(12, Math.ceil(used / 6) * 6);
@@ -182,7 +193,7 @@
         ? `${money(p.price)}${p.unit ? " " + esc(p.unit) : ""} · ${money(p.price * qty)}`
         : "Price on request";
       return `<li class="box-line">
-        <span class="thumb" style="--tint:${tint(p)}">${artSVG(p.art)}</span>
+        <span class="thumb${p.photo ? " has-photo" : ""}" style="--tint:${tint(p)}">${media(p)}</span>
         <span class="line-name">${esc(p.name)}<small>${sub}</small></span>
         ${stepperHTML(p, "line")}
         <button type="button" class="remove" data-act="remove" data-id="${esc(p.id)}" data-scope="line" aria-label="Remove ${esc(p.name)} from your box">${ICONS.close}</button>
@@ -457,7 +468,7 @@
 
   /* ---------- content from config ---------- */
   function renderHeroTreats() {
-    const arts = ["oreo-dark", "bark-nut", "oreo-pink", "minibars", "oreo-white"];
+    const arts = ["pop-flower", "oreo-holly", "giftbox", "pop-monster", "pretzel"];
     $("#hero-treats").innerHTML = arts.map(a => `<span class="bubble">${artSVG(a)}</span>`).join("");
   }
 

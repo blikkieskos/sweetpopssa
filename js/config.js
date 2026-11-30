@@ -4,6 +4,7 @@
    Everything Mom is likely to change lives in THIS file:
    contact details, prices, flavours, the About text and gallery photos.
    Edit the text between the "quotes", save, and re-upload this file.
+   (Then bump ?v= on the config.js line in index.html, e.g. ?v=3 -> ?v=4)
    ===================================================================== */
 
 window.SWEETPOPS = {
@@ -42,28 +43,166 @@ window.SWEETPOPS = {
 
   currency: "R",
 
-  // Filter buttons above the flavours.
+  // Filter buttons above the flavours (only categories that have treats are shown).
   categories: [
-    { id: "all",  label: "All treats" },
-    { id: "oreo", label: "Oreo Dips" },
-    { id: "bark", label: "Chocolate Bark" },
-    { id: "bars", label: "Mini Bars" }
+    { id: "all",     label: "All treats" },
+    { id: "pops",    label: "Candy Pops" },
+    { id: "wrapped", label: "Wrapped Treats" },
+    { id: "boxes",   label: "Gift Boxes" },
+    { id: "oreo",    label: "Oreo Dips" },
+    { id: "bark",    label: "Chocolate Bark" },
+    { id: "bars",    label: "Mini Bars" }
   ],
 
   /* -------------------------------------------------------------------
-     FLAVOURS
-     price : a number like 15 or 12.50 — or null to show "Price on request"
-     unit  : what the price is for, e.g. "each", "per 100g", "pack of 6"
-     badge : little pink label on the card ("" for none)
-     art   : picture to use — oreo-dark, oreo-white, oreo-pink,
-             bark-classic, bark-nut, bark-fruit, minibars
+     TREATS
+     price    : a number like 15 or 12.50 — or null to show "Price on request"
+     unit     : what the price is for, e.g. "each", "per box", "pack of 6"
+     badge    : little label on the card ("" for none)
+     includes : (optional) list of what's inside — used for boxes
+     photo    : (optional) a real photo, e.g. "images/photos/flower-pops.jpg".
+                When set, the photo replaces the drawing.
+     art      : drawing used when there is no photo — pop-flower, pop-heart,
+                pop-monster, pop-choc, oreo-holly, pretzel, reindeer, nutbar,
+                giftbox, happybox, oreo-dark, oreo-white, oreo-pink,
+                bark-classic, bark-nut, bark-fruit, minibars
      ------------------------------------------------------------------- */
   products: [
+    // ---- Candy Pops: R15 each, mix & match ----
+    {
+      id: "flower-oreo-pops",
+      name: "Flower Oreo Pops",
+      category: "pops",
+      badge: "Mix & match",
+      art: "pop-flower",
+      photo: "",
+      description: "Sweet little treats on a stick: Oreo pops in a candy coating, decorated with sugar flowers and gold sprinkles.",
+      price: 15,
+      unit: "each"
+    },
+    {
+      id: "sweetheart-pops",
+      name: "Sweetheart Pops",
+      category: "pops",
+      badge: "Mix & match",
+      art: "pop-heart",
+      photo: "",
+      description: "Candy-coated pops topped with a chocolate heart and a drizzle of white chocolate.",
+      price: 15,
+      unit: "each"
+    },
+    {
+      id: "monster-munch-pops",
+      name: "Monster Munch Pops",
+      category: "pops",
+      badge: "Mix & match",
+      art: "pop-monster",
+      photo: "",
+      description: "Cheeky little monsters on a stick, with googly eyes and a sweetie nose. A hit with kids.",
+      price: 15,
+      unit: "each"
+    },
+
+    // ---- Individually wrapped treats: R20 each ----
+    {
+      id: "chocolate-oreo-pops",
+      name: "Chocolate Oreo Pops",
+      category: "wrapped",
+      badge: "",
+      art: "pop-choc",
+      photo: "",
+      description: "Oreos on a stick, dipped in chocolate and finished with gold sprinkles, sugar flowers or festive sprinkles. Individually wrapped.",
+      price: 20,
+      unit: "each"
+    },
+    {
+      id: "holly-oreos",
+      name: "Holly Oreos",
+      category: "wrapped",
+      badge: "Christmas",
+      art: "oreo-holly",
+      photo: "",
+      description: "Chocolate-dipped Oreos topped with a sugar holly decoration. Individually wrapped.",
+      price: 20,
+      unit: "each"
+    },
+    {
+      id: "pretzel-surprises",
+      name: "Pretzel Marshmallow Surprises",
+      category: "wrapped",
+      badge: "",
+      art: "pretzel",
+      photo: "",
+      description: "Crunchy pretzels with marshmallow and chocolate, topped with sprinkles. Wrapped in a paper case.",
+      price: 20,
+      unit: "each"
+    },
+    {
+      id: "reindeer-pretzels",
+      name: "Reindeer Pretzel Sticks",
+      category: "wrapped",
+      badge: "Christmas",
+      art: "reindeer",
+      photo: "",
+      description: "Pretzel sticks dipped in chocolate, with candy eyes and a bright red nose.",
+      price: 20,
+      unit: "each"
+    },
+    {
+      id: "chocolate-nut-bars",
+      name: "Chocolate Nut Bars",
+      category: "wrapped",
+      badge: "",
+      art: "nutbar",
+      photo: "",
+      description: "Chocolate bars packed with peanuts and pecans. Individually wrapped.",
+      price: 20,
+      unit: "each"
+    },
+
+    // ---- Gift boxes ----
+    {
+      id: "gift-box",
+      name: "Gift Box",
+      category: "boxes",
+      badge: "Gift idea",
+      art: "giftbox",
+      photo: "",
+      description: "Hand-made chocolates and dipped Oreos, packed in a kraft gift box.",
+      includes: [
+        "2 × Chocolate with nuts",
+        "3 × Chocolate Oreos",
+        "1 × Strawberry Oreo chocolate treat",
+        "2 × Chocolate shells",
+        "2 × White chocolate hearts with nuts"
+      ],
+      price: 75,
+      unit: "per box"
+    },
+    {
+      id: "little-box-of-happiness",
+      name: "Little Box of Happiness",
+      category: "boxes",
+      badge: "Gift idea",
+      art: "happybox",
+      photo: "",
+      description: "A bigger box of dipped treats, perfect as a gift.",
+      includes: [
+        "2 × Oreos dipped in chocolate",
+        "2 × Double cookies dipped in chocolate",
+        "1 × Chocolate peanut bar",
+        "4 × Pretzel marshmallow surprises with chocolate"
+      ],
+      price: 120,
+      unit: "per box"
+    },
+
+    // ---- From the first menu (prices still to confirm) ----
     {
       id: "oreo-dip",
       name: "Oreo Dip",
       category: "oreo",
-      badge: "Best Seller",
+      badge: "",
       art: "oreo-dark",
       description: "Whole Oreos hand-dipped in smooth chocolate. Simple, iconic, dangerously good.",
       price: null,
@@ -73,7 +212,7 @@ window.SWEETPOPS = {
       id: "oreo-white",
       name: "Oreo White Choc Dip",
       category: "oreo",
-      badge: "Fan Fave",
+      badge: "",
       art: "oreo-white",
       description: "Oreos dipped in creamy white chocolate. Sweet, crunchy, totally addictive.",
       price: null,
@@ -103,7 +242,7 @@ window.SWEETPOPS = {
       id: "bark-nut-seed",
       name: "Chocolate Bark – Nut & Seed",
       category: "bark",
-      badge: "Popular",
+      badge: "",
       art: "bark-nut",
       description: "Chocolate bark loaded with mixed nuts and seeds. A little crunch, a lot of flavour.",
       price: null,
@@ -123,7 +262,7 @@ window.SWEETPOPS = {
       id: "mini-bars",
       name: "Mini Chocolate Bars",
       category: "bars",
-      badge: "New!",
+      badge: "",
       art: "minibars",
       description: "Small chocolate bars made in-house — smooth, rich, and perfect for gifting or party favours.",
       price: null,
@@ -133,13 +272,13 @@ window.SWEETPOPS = {
 
   // About section — one string per paragraph.
   about: [
-    "Sweet Pops SA is a small, home-grown treat business. Every Oreo is hand-dipped, our chocolate bark is broken into rustic pieces, and our mini chocolate bars are made in-house.",
-    "Birthday, baby shower, party favours or just a little something for yourself — pick your favourites, mix them up, and we'll make it special."
+    "Sweet Pops SA is a small, home-grown treat business. Everything is hand-made: Oreos dipped and decorated by hand, candy pops on a stick, and gift boxes packed with love.",
+    "Birthday, baby shower, Christmas, party favours or just a little something for yourself — pick your favourites, mix them up, and we'll make it special."
   ],
 
   /* -------------------------------------------------------------------
-     GALLERY — put photos in the images/gallery folder, then list them:
-       { src: "images/gallery/pink-party-box.jpg", caption: "Pink party box" },
+     GALLERY — put photos in the images/photos folder, then list them:
+       { src: "images/photos/gift-box.jpg", caption: "Gift Box" },
      The Gallery section stays hidden until at least one photo is listed.
      ------------------------------------------------------------------- */
   gallery: [
