@@ -149,7 +149,7 @@
   let sha = null;       // version of data/stock.json on GitHub (needed to save)
   let updatedAt = null;
   let busy = false;
-  let setupMode = "first";   // first | change | replace
+  let setupMode = "first";   // first | change | replace | reset (forgot password)
 
   function defaults() {
     const out = {};
@@ -249,23 +249,24 @@
   function showSetup(mode, why) {
     setupMode = mode;
     const hasOldKey = mode === "first" && !!oldKey.get();
-    const titles = { first: "Set up the admin page", change: "Change the admin password", replace: "Replace the website key" };
+    const titles = { first: "Set up the admin page", change: "Change the admin password", replace: "Replace the website key", reset: "Forgot password?" };
     const reasons = {
       first: hasOldKey
         ? "This phone already has the website key. Choose an admin password to lock this page."
         : "One-time setup (Mike): paste the GitHub website key and choose an admin password. After this, the page only opens with the password.",
       change: "Choose a new admin password. Other phones will need the new password next time.",
-      replace: "Paste the new GitHub website key and type the admin password (you can keep the same one)."
+      replace: "Paste the new GitHub website key and type the admin password (you can keep the same one).",
+      reset: "No problem: paste the GitHub website key (Mike has it, or can make a new one) and choose a new password. Other phones will need the new password."
     };
     $("#setup-title").textContent = titles[mode];
     $("#setup-why").textContent = why || reasons[mode];
     $("#key-field").hidden = mode === "change" || hasOldKey;
-    $("#setup-cancel").hidden = !token;
-    $("#setup-btn").textContent = mode === "change" ? "Change password" : "Save";
+    $("#setup-cancel").hidden = !token && !(mode === "reset" && lock);
+    $("#setup-btn").textContent = mode === "change" ? "Change password" : mode === "reset" ? "Set new password" : "Save";
     $("#setup-msg").textContent = "";
     ["#key-input", "#pw1", "#pw2"].forEach(s => { $(s).value = ""; });
     showView("setup");
-    setStatus(mode === "first" ? "Not set up yet" : titles[mode]);
+    setStatus(mode === "first" ? "Not set up yet" : mode === "reset" ? "Locked" : titles[mode]);
     setTimeout(() => ($("#key-field").hidden ? $("#pw1") : $("#key-input")).focus({ preventScroll: true }), 50);
   }
 
@@ -535,7 +536,7 @@
       // 2. Lock it with the password and keep the locked copy in the repo
       const newLock = await lockKey(key, pw1);
       const existing = await readFile(LOCK_PATH, key);
-      const commit = { first: "Admin page: password set", change: "Admin page: password changed", replace: "Admin page: website key replaced" }[setupMode];
+      const commit = { first: "Admin page: password set", change: "Admin page: password changed", replace: "Admin page: website key replaced", reset: "Admin page: password reset" }[setupMode];
       const r = await writeFile(LOCK_PATH, key, newLock, commit, existing.ok ? existing.sha : null);
       if (!r.ok) { msg.textContent = problemText(r.status, true); return; }
       lock = newLock;
@@ -543,7 +544,7 @@
       session.set({ t: key, s: newLock.updated }, true);
       oldKey.clear();
       ["#key-input", "#pw1", "#pw2"].forEach(s => { $(s).value = ""; });
-      toast(setupMode === "change" ? "Password changed ✓" : "All set! The admin page now opens with your password.", 5000);
+      toast(setupMode === "change" || setupMode === "reset" ? "New password saved ✓" : "All set! The admin page now opens with your password.", 5000);
       await openEditor();
     } catch (err) {
       msg.textContent = problemText(0);
@@ -554,6 +555,7 @@
   });
   $("#setup-cancel").addEventListener("click", () => { if (token) openEditor(); else showLock(); });
 
+  $("#forgot").addEventListener("click", () => showSetup("reset"));
   $("#change-pw").addEventListener("click", () => showSetup("change"));
   $("#replace-key").addEventListener("click", () => showSetup("replace"));
   $("#sign-out").addEventListener("click", () => {

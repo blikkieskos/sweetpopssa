@@ -31,6 +31,8 @@ body.admin { background: var(--cream); }
 .a-label { display: block; font-weight: 800; font-size: .95rem; margin-bottom: 6px; }
 .input + .a-label { margin-top: 14px; }
 .a-hint { margin: 8px 0 0 !important; font-size: .88rem; }
+.a-forgot { margin: 16px 0 0 !important; text-align: center; font-size: .95rem; }
+#key-field:not([hidden]) + #pw-fields { margin-top: 16px; }
 .a-check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-weight: 700; cursor: pointer; }
 .a-check input { width: 20px; height: 20px; accent-color: var(--pink); }
 .a-note {
