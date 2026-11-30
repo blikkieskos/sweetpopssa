@@ -43,6 +43,9 @@ window.SWEETPOPS = {
 
   currency: "R",
 
+  // Bump this number after replacing pictures in images/photos, so visitors see the new ones.
+  photoVersion: 2,
+
   // Filter buttons above the flavours (only categories that have treats are shown).
   categories: [
     { id: "all",     label: "All treats" },

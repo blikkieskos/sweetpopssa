@@ -48,8 +48,9 @@
   const tint = p => TINTS[p.art] || "#FFF2F7";
   const artSVG = name => `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#art-${esc(name)}"></use></svg>`;
   // A real photo when one is set in config.js, otherwise the drawing
+  const PV = CFG.photoVersion ? "?v=" + encodeURIComponent(CFG.photoVersion) : "";
   const media = (p, alt) => p.photo
-    ? `<img src="${esc(p.photo)}" alt="${alt ? esc(p.name) : ""}" loading="lazy" decoding="async">`
+    ? `<img src="${esc(p.photo + PV)}" alt="${alt ? esc(p.name) : ""}" loading="lazy" decoding="async">`
     : artSVG(p.art);
   const plural = (n, one, many) => (n === 1 ? one : many);
 
@@ -485,7 +486,7 @@
     }
     $("#gallery").hidden = false;
     $("#gallery-grid").innerHTML = photos.map(g =>
-      `<figure class="reveal"><img src="${esc(g.src)}" alt="${esc(g.caption || "Sweet Pops SA treats")}" loading="lazy">${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ""}</figure>`
+      `<figure class="reveal"><img src="${esc(g.src + PV)}" alt="${esc(g.caption || "Sweet Pops SA treats")}" loading="lazy">${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ""}</figure>`
     ).join("");
   }
 
