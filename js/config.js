@@ -1,8 +1,9 @@
 /* =====================================================================
    SWEET POPS SA — SITE SETTINGS
    ---------------------------------------------------------------------
-   Everything Mom is likely to change lives in THIS file:
-   contact details, prices, flavours, the About text and gallery photos.
+   Site settings live in THIS file: contact details, flavours, starting
+   prices, the About text and gallery photos.
+   Day-to-day STOCK and PRICES are changed on the admin page (admin.html).
    Edit the text between the "quotes", save, and re-upload this file.
    (Then bump ?v= on the config.js line in index.html, e.g. ?v=3 -> ?v=4)
    ===================================================================== */
@@ -46,6 +47,16 @@ window.SWEETPOPS = {
   // Bump this number after replacing pictures in images/photos, so visitors see the new ones.
   photoVersion: 2,
 
+  // STOCK & PRICES — Mom changes these on the admin page (admin.html), which saves
+  // data/stock.json in the GitHub repo. The website reads that file on every visit:
+  // its prices win over the prices below, and "out of stock" treats can't be ordered.
+  stock: {
+    repo: "blikkieskos/sweetpopssa",
+    branch: "main",
+    path: "data/stock.json",
+    url: "https://blikkieskos.github.io/sweetpopssa/data/stock.json"
+  },
+
   // Filter buttons above the flavours (only categories that have treats are shown).
   categories: [
     { id: "all",     label: "All treats" },
@@ -58,7 +69,7 @@ window.SWEETPOPS = {
   ],
 
   /* -------------------------------------------------------------------
-     TREATS
+     TREATS  (prices here are the starting values — the admin page overrides them)
      price    : a number like 15 or 12.50 — or null to show "Price on request"
      unit     : what the price is for, e.g. "each", "per box", "pack of 6"
      badge    : little label on the card ("" for none)

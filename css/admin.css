@@ -1,0 +1,119 @@
+/* =====================================================================
+   Sweet Pops SA — admin page (stock & prices). Builds on styles.css.
+   ===================================================================== */
+
+body.admin { background: var(--cream); }
+.a-wrap { width: min(760px, 100% - 32px); margin-inline: auto; }
+
+/* ---------- Header ---------- */
+.a-head { background: var(--sun); padding: 14px 0 16px; box-shadow: 0 4px 0 var(--sun-deep); }
+.a-head-in { display: flex; align-items: center; gap: 16px; }
+.a-logo { flex: none; width: 128px; }
+.a-logo svg { width: 100%; aspect-ratio: 860 / 395; }
+.a-head h1 { font-size: 1.7rem; color: var(--ink); }
+.a-status { margin: 2px 0 0; font-weight: 700; font-size: .92rem; color: #6B4A12; }
+.a-status button { font: inherit; color: var(--pink-deep); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+
+/* ---------- Intro, setup ---------- */
+.a-main { padding: 20px 0 130px; }
+.a-intro { margin: 0 0 18px; color: var(--muted); font-weight: 600; }
+.a-intro b { color: var(--ink); }
+.a-intro b.ok { color: var(--wa-deep); }
+.a-intro b.no { color: #B3261E; }
+
+.a-card {
+  background: #fff; border-radius: 20px; padding: 18px 18px 20px; margin-bottom: 20px;
+  border: 2px solid var(--pink-soft); box-shadow: var(--shadow-sm);
+}
+.a-setup { border-color: var(--pink); }
+.a-setup h2 { font-size: 1.3rem; color: var(--pink-deep); }
+.a-setup p { margin: 6px 0 14px; color: var(--muted); font-weight: 600; }
+.a-label { display: block; font-weight: 800; font-size: .95rem; margin-bottom: 6px; }
+.a-msg { margin: 8px 0 0 !important; color: #B3261E !important; font-weight: 700; }
+.a-msg:empty { margin: 0 !important; }
+.a-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+/* ---------- Treat list (one row per treat: picture · name & price · switch) ---------- */
+.a-group + .a-group { margin-top: 22px; }
+.a-group h2 {
+  font-size: 1.15rem; color: var(--pink-deep); margin: 0 0 10px; padding-left: 4px;
+  display: flex; align-items: baseline; gap: 8px;
+}
+.a-group h2 small { font-family: var(--font-body); font-weight: 700; font-size: .82rem; color: var(--muted); }
+.a-rows { display: grid; gap: 10px; }
+
+.a-row {
+  display: grid; grid-template-columns: 68px 1fr auto; align-items: center; gap: 12px;
+  padding: 10px; border-radius: 18px;
+  background: #fff; border: 2px solid #F6E5EC; box-shadow: 0 4px 12px -8px rgba(120, 30, 60, .25);
+  transition: background .2s, border-color .2s;
+}
+.a-row.changed { border-color: var(--sun-deep); background: #FFFBEA; }
+.a-row.is-out { background: #F7F2F4; }
+.a-row.is-out.changed { background: #FFF7E0; }
+
+.a-pic {
+  width: 68px; height: 68px; border-radius: 14px; overflow: hidden;
+  display: grid; place-items: center; background: var(--tint, var(--pink-softer));
+}
+.a-pic img { width: 100%; height: 100%; object-fit: cover; }
+.a-pic svg { width: 90%; }
+.a-row.is-out .a-pic img, .a-row.is-out .a-pic svg { filter: grayscale(.85); opacity: .6; }
+
+.a-info { min-width: 0; }
+.a-name { display: block; font-family: var(--font-display); font-weight: 600; font-size: 1.06rem; line-height: 1.2; }
+.a-price { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+.a-price .cur { font-family: var(--font-display); font-weight: 700; color: var(--pink-deep); }
+.a-price .input { width: 84px; padding: 7px 10px; border-radius: 12px; font-weight: 800; font-size: 1rem; }
+.a-price .input::placeholder { color: #B9A5AE; font-weight: 600; }
+.a-price .unit { font-weight: 700; font-size: .84rem; color: var(--muted); white-space: nowrap; }
+
+/* On/off switch */
+.a-switch {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  min-width: 96px; padding: 6px 4px; border: 0; border-radius: 14px; background: none; cursor: pointer;
+  font-family: var(--font-display); font-weight: 600; font-size: .88rem; line-height: 1.1; color: var(--wa-deep);
+}
+.a-switch .track {
+  position: relative; width: 60px; height: 34px; border-radius: 999px; background: var(--wa);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .18); transition: background .2s;
+}
+.a-switch .knob {
+  position: absolute; top: 3px; left: 29px; width: 28px; height: 28px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .3); transition: left .2s;
+}
+.a-switch[aria-checked="false"] { color: #B3261E; }
+.a-switch[aria-checked="false"] .track { background: #CDBBC3; }
+.a-switch[aria-checked="false"] .knob { left: 3px; }
+
+@media (max-width: 420px) {
+  .a-head h1 { font-size: 1.4rem; }
+  .a-logo { width: 104px; }
+  .a-row { grid-template-columns: 56px 1fr auto; gap: 10px; padding: 8px; }
+  .a-pic { width: 56px; height: 56px; }
+  .a-switch { min-width: 84px; }
+  .a-price .input { width: 76px; }
+}
+
+/* ---------- Footer links ---------- */
+.a-foot { margin: 26px 0 0; text-align: center; font-weight: 700; color: var(--muted); }
+.a-foot span { margin: 0 6px; }
+.a-link { font: inherit; color: var(--pink-deep); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.a-tip { text-align: center; color: var(--muted); font-size: .9rem; margin: 8px 0 0; }
+
+/* ---------- Save bar ---------- */
+.a-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  background: #fff; box-shadow: 0 -10px 30px -12px rgba(43, 23, 32, .35);
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  transition: background .2s;
+}
+.a-bar-in { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.a-changes { font-weight: 800; color: var(--muted); }
+.a-bar.dirty { background: var(--sun-soft); }
+.a-bar.dirty .a-changes { color: var(--ink); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; filter: none; }
+
+/* Toast sits above the save bar, so it fades instead of sliding off-screen */
+body.admin .toast { bottom: 96px; opacity: 0; visibility: hidden; transform: translate(-50%, 16px); transition: transform .25s ease, opacity .25s ease, visibility .25s; }
+body.admin .toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }

@@ -44,6 +44,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
   const hasPrice = p => typeof p.price === "number" && isFinite(p.price) && p.price > 0;
+  const isOut = p => p.inStock === false;
   const money = n => CURRENCY + (Number.isInteger(n) ? String(n) : n.toFixed(2));
   const tint = p => TINTS[p.art] || "#FFF2F7";
   const artSVG = name => `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#art-${esc(name)}"></use></svg>`;
@@ -82,7 +83,45 @@
     return out;
   }
   const count = () => Object.values(box).reduce((a, b) => a + b, 0);
-  const lines = () => PRODUCTS.filter(p => box[p.id]).map(p => ({ p, qty: box[p.id] }));
+  const lines = () => PRODUCTS.filter(p => box[p.id] && !isOut(p)).map(p => ({ p, qty: box[p.id] }));
+
+  /* ---------- stock & prices from the admin page (data/stock.json) ---------- */
+  // Waits at most 2.5 s; if the file can't be read the site uses the prices in config.js.
+  function loadStock() {
+    const S = CFG.stock || {};
+    let url = S.url;
+    // Local preview (python http.server) reads the copy in this folder
+    if (S.path && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) url = S.path;
+    if (!url || !window.fetch) return Promise.resolve(false);
+    const ctl = window.AbortController ? new AbortController() : null;
+    const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 2500);
+    const done = ok => { clearTimeout(timer); return ok; };
+    return fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => done(applyStock(data)), () => done(false));
+  }
+  function applyStock(data) {
+    const items = data && typeof data === "object" ? data.items : null;
+    if (!items || typeof items !== "object") return false;
+    Object.keys(items).forEach(id => {
+      const p = byId.get(id), s = items[id];
+      if (!p || !s || typeof s !== "object") return;
+      if (typeof s.inStock === "boolean") p.inStock = s.inStock;
+      if (s.price === null) p.price = null;
+      else if (typeof s.price === "number" && isFinite(s.price) && s.price > 0 && s.price < 100000) p.price = Math.round(s.price * 100) / 100;
+    });
+    return true;
+  }
+  // Treats that went out of stock since the customer filled their box are taken out.
+  function dropOutOfStock() {
+    const gone = PRODUCTS.filter(p => isOut(p) && box[p.id]);
+    if (!gone.length) return;
+    gone.forEach(p => { delete box[p.id]; });
+    store.set(KEY_BOX, box);
+    toast(gone.length === 1
+      ? `${gone[0].name} is out of stock, so it was taken out of your box`
+      : `${gone.length} treats are out of stock, so they were taken out of your box`);
+  }
   function totals() {
     let total = 0, unpriced = 0;
     lines().forEach(({ p, qty }) => { if (hasPrice(p)) total += p.price * qty; else unpriced++; });
@@ -94,6 +133,11 @@
     if (!p) return;
     const before = box[id] || 0;
     qty = clamp(Math.floor(Number(qty) || 0), 0, 999);
+    if (isOut(p) && qty > before) {
+      toast(`Sorry, ${p.name} is out of stock right now`);
+      keepFocus(() => refreshControls(id));
+      return;
+    }
     if (qty > 0) box[id] = qty; else delete box[id];
     store.set(KEY_BOX, box);
     keepFocus(() => { refreshControls(id); renderBox(); });
@@ -130,6 +174,7 @@
     </div>`;
   }
   function controlsHTML(p) {
+    if (isOut(p)) return `<span class="out-note">Out of stock<small>Back soon</small></span>`;
     if (box[p.id]) return stepperHTML(p, "card");
     return `<button type="button" class="btn btn-sm" data-act="inc" data-id="${esc(p.id)}" data-scope="card">${ICONS.plus}<span>Add to box</span></button>`;
   }
@@ -139,14 +184,16 @@
     const includes = Array.isArray(p.includes) && p.includes.length
       ? `<p class="includes-title">Includes:</p><ul class="includes">${p.includes.map(i => `<li>${esc(i)}</li>`).join("")}</ul>`
       : "";
-    return `<article class="card reveal" data-cat="${esc(p.category)}" data-id="${esc(p.id)}">
-      <div class="card-art${p.photo ? " has-photo" : ""}" style="--tint:${tint(p)}">${media(p, true)}${badge}</div>
+    const out = isOut(p) ? `<span class="out-tag">Out of stock</span>` : "";
+    return `<article class="card reveal${isOut(p) ? " is-out" : ""}" data-cat="${esc(p.category)}" data-id="${esc(p.id)}">
+      <div class="card-art${p.photo ? " has-photo" : ""}" style="--tint:${tint(p)}">${media(p, true)}${badge}${out}</div>
       <div class="card-body"><h3>${esc(p.name)}</h3><p>${esc(p.description)}</p>${includes}</div>
       <div class="card-foot">${priceHTML(p)}<div class="ctl" data-ctl="${esc(p.id)}">${controlsHTML(p)}</div></div>
     </article>`;
   }
   function renderCards() {
     $("#flavour-grid").innerHTML = PRODUCTS.map(cardHTML).join("");
+    $$("#flavour-grid .card").forEach(card => { card.hidden = filter !== "all" && card.dataset.cat !== filter; });
   }
   function refreshControls(id) {
     const p = byId.get(id);
@@ -560,8 +607,15 @@
     boxObs.observe(document.getElementById("box"));
   }
 
-  function setupReveal() {
-    const els = $$(".reveal");
+  // Hero chips like "Candy Pops from R15" follow the current prices
+  function renderFromPrices() {
+    $$("[data-from]").forEach(el => {
+      const prices = PRODUCTS.filter(p => p.category === el.dataset.from && hasPrice(p)).map(p => p.price);
+      if (prices.length) el.textContent = `${el.dataset.label} from ${money(Math.min.apply(null, prices))}`;
+    });
+  }
+
+  function setupReveal(els) {
     if (!("IntersectionObserver" in window)) { els.forEach(el => el.classList.add("in")); return; }
     const io = new IntersectionObserver(entries => {
       entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
@@ -571,7 +625,6 @@
 
   /* ---------- go ---------- */
   renderHeroTreats();
-  renderCards();
   renderFilters();
   renderAbout();
   renderGallery();
@@ -579,7 +632,16 @@
   renderBox();
   setupForm();
   setupHeader();
-  setupReveal();
+  setupReveal($$(".reveal"));
+
+  // The treat cards wait (briefly) for today's stock & prices from the admin page
+  loadStock().then(() => {
+    dropOutOfStock();
+    renderCards();
+    renderFromPrices();
+    renderBox();
+    setupReveal($$("#flavour-grid .reveal"));
+  });
 
   if (!WA && !EMAIL) console.warn("Sweet Pops SA: no WhatsApp number or email set in js/config.js — customers can only copy their order.");
 })();

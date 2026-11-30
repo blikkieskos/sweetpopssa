@@ -286,6 +286,18 @@ button { font: inherit; }
 .slot.has-photo, .thumb.has-photo { overflow: hidden; }
 .slot img, .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 
+/* Out of stock (Mom switches this on the admin page) */
+.out-tag {
+  position: absolute; top: 14px; left: 14px; z-index: 1;
+  font-family: var(--font-display); font-weight: 600; font-size: .9rem;
+  background: var(--ink); color: #fff; padding: 5px 13px; border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .25);
+}
+.card.is-out .card-art img, .card.is-out .card-art svg { filter: grayscale(.8); opacity: .65; }
+.card.is-out .price { color: var(--muted); }
+.out-note { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; color: var(--muted); text-align: right; line-height: 1.15; }
+.out-note small { display: block; font-family: var(--font-body); font-weight: 700; font-size: .8rem; }
+
 .includes-title { margin: 12px 0 4px !important; font-weight: 800; color: var(--ink) !important; font-size: .95rem !important; }
 .includes { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: .95rem; color: var(--muted); }
 .includes li { position: relative; padding-left: 18px; }

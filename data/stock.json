@@ -1,0 +1,73 @@
+{
+  "updated": "2026-11-30T12:00:00.000Z",
+  "items": {
+    "flower-oreo-pops": {
+      "inStock": true,
+      "price": 15
+    },
+    "sweetheart-pops": {
+      "inStock": true,
+      "price": 15
+    },
+    "monster-munch-pops": {
+      "inStock": true,
+      "price": 15
+    },
+    "chocolate-oreo-pops": {
+      "inStock": true,
+      "price": 20
+    },
+    "holly-oreos": {
+      "inStock": true,
+      "price": 20
+    },
+    "pretzel-surprises": {
+      "inStock": true,
+      "price": 20
+    },
+    "reindeer-pretzels": {
+      "inStock": true,
+      "price": 20
+    },
+    "chocolate-nut-bars": {
+      "inStock": true,
+      "price": 20
+    },
+    "gift-box": {
+      "inStock": true,
+      "price": 85
+    },
+    "little-box-of-happiness": {
+      "inStock": true,
+      "price": 120
+    },
+    "oreo-dip": {
+      "inStock": true,
+      "price": null
+    },
+    "oreo-white": {
+      "inStock": true,
+      "price": null
+    },
+    "oreo-pink": {
+      "inStock": true,
+      "price": null
+    },
+    "bark-classic": {
+      "inStock": true,
+      "price": null
+    },
+    "bark-nut-seed": {
+      "inStock": true,
+      "price": null
+    },
+    "bark-fruit-nut": {
+      "inStock": true,
+      "price": null
+    },
+    "mini-bars": {
+      "inStock": true,
+      "price": null
+    }
+  }
+}

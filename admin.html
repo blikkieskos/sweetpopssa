@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Sweet Pops SA · Stock &amp; prices</title>
+  <meta name="theme-color" content="#F7C916">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css?v=3">
+  <link rel="stylesheet" href="css/admin.css?v=1">
+  <script src="js/config.js?v=7" defer></script>
+  <script src="js/admin.js?v=1" defer></script>
+</head>
+<body class="admin">
+
+<!-- The logo and treat drawings (SVG sprite) are copied in from index.html by js/admin.js -->
+
+<header class="a-head">
+  <div class="a-wrap a-head-in">
+    <a class="a-logo" href="./" target="_blank" rel="noopener" aria-label="Open the Sweet Pops SA website">
+      <svg viewBox="0 0 860 395" aria-hidden="true"><use href="#logo"/></svg>
+    </a>
+    <div>
+      <h1>Stock &amp; prices</h1>
+      <p class="a-status" id="status">Loading…</p>
+    </div>
+  </div>
+</header>
+
+<main class="a-wrap a-main">
+  <p class="a-intro">
+    Tap a switch to mark a treat <b class="ok">In stock</b> or <b class="no">Out of stock</b>.
+    To change a price, type it in the box. Leave a box empty for "Price on request".
+    Then press <b>Save changes</b> at the bottom.
+  </p>
+
+  <section class="a-card a-setup" id="setup" hidden aria-labelledby="setup-title">
+    <h2 id="setup-title">Set up this phone (one time)</h2>
+    <p id="setup-why">To save changes, this phone needs the website key from Mike.</p>
+    <label class="a-label" for="key-input">Website key</label>
+    <input class="input" id="key-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste the key here">
+    <p class="a-msg" id="setup-msg" role="alert"></p>
+    <div class="a-actions">
+      <button type="button" class="btn" id="key-save">Save key</button>
+      <button type="button" class="btn btn-ghost" id="key-cancel">Not now</button>
+    </div>
+  </section>
+
+  <div class="a-list" id="list" aria-live="polite"></div>
+
+  <p class="a-foot">
+    <a href="./" target="_blank" rel="noopener">Open the website</a>
+    <span aria-hidden="true">·</span>
+    <button type="button" class="a-link" id="setup-open">Set up this phone</button><button type="button" class="a-link" id="key-forget" hidden>Remove the key from this phone</button>
+  </p>
+  <p class="a-tip">Tip: add this page to your home screen so it's one tap away.</p>
+</main>
+
+<div class="a-bar" id="bar">
+  <div class="a-wrap a-bar-in">
+    <span class="a-changes" id="changes">No changes yet</span>
+    <button type="button" class="btn" id="save-btn" disabled>Save changes</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
