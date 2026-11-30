@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sweet Pops SA · Hand-dipped Oreos, Chocolate Bark &amp; Treat Boxes</title>
+  <meta name="description" content="Hand-dipped Oreos, chocolate bark and mini chocolate bars from Sweet Pops SA. Choose your flavours, mix your own treat box and order on WhatsApp.">
+  <meta name="theme-color" content="#F7C916">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sweet Pops SA">
+  <meta property="og:description" content="Hand-dipped Oreos, chocolate bark and mini chocolate bars. Choose your flavours and mix your own treat box.">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css?v=1">
+  <script>document.documentElement.classList.add("js");</script>
+  <script src="js/config.js?v=2" defer></script>
+  <script src="js/app.js?v=1" defer></script>
+</head>
+<body>
+
+<!-- ============ SVG SPRITE: logo + treat illustrations (drawn by hand, no image files) ============ -->
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="g-pop" cx="38%" cy="32%" r="78%">
+      <stop offset="0" stop-color="#FF6FA3"/>
+      <stop offset=".55" stop-color="#E8296E"/>
+      <stop offset="1" stop-color="#C8175A"/>
+    </radialGradient>
+    <linearGradient id="g-stick" x1="0" x2="1">
+      <stop offset="0" stop-color="#FCEBCF"/>
+      <stop offset="1" stop-color="#E7C38D"/>
+    </linearGradient>
+    <linearGradient id="g-pinktext" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF4E8D"/>
+      <stop offset="1" stop-color="#DB195D"/>
+    </linearGradient>
+    <linearGradient id="g-goldtext" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD54F"/>
+      <stop offset="1" stop-color="#F2A50F"/>
+    </linearGradient>
+    <linearGradient id="g-gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".6"/>
+      <stop offset=".3" stop-color="#fff" stop-opacity=".2"/>
+      <stop offset=".38" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="g-choc-dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7A4327"/>
+      <stop offset="1" stop-color="#43200F"/>
+    </linearGradient>
+    <linearGradient id="g-choc-white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFDF7"/>
+      <stop offset="1" stop-color="#F0DFC2"/>
+    </linearGradient>
+    <linearGradient id="g-choc-pink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF97BF"/>
+      <stop offset="1" stop-color="#EA4D8A"/>
+    </linearGradient>
+    <linearGradient id="g-bark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6E3B22"/>
+      <stop offset="1" stop-color="#3A1B0E"/>
+    </linearGradient>
+    <linearGradient id="g-bark-milk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A2673F"/>
+      <stop offset="1" stop-color="#6B3A20"/>
+    </linearGradient>
+    <clipPath id="clip-coat"><circle cx="60" cy="58" r="44"/></clipPath>
+
+    <!-- toppings -->
+    <ellipse id="t-almond" rx="6.5" ry="3.6" fill="#DDA268" stroke="#A9652C" stroke-width="1"/>
+    <ellipse id="t-pumpkin" rx="5" ry="2.5" fill="#86A957" stroke="#5B7C35" stroke-width="1"/>
+    <ellipse id="t-sunflower" rx="4" ry="2.1" fill="#ECE3D2" stroke="#7D705E" stroke-width="1"/>
+    <g id="t-hazel"><circle r="4.3" fill="#B9773D" stroke="#86501F" stroke-width="1"/><circle cx="-1.4" cy="-1.5" r="1.2" fill="#fff" opacity=".45"/></g>
+    <g id="t-cranberry"><circle r="3.8" fill="#C4233F" stroke="#8E1029" stroke-width=".8"/><circle cx="-1.2" cy="-1.3" r="1.1" fill="#fff" opacity=".5"/></g>
+    <path id="t-raisin" d="M-4.5 -1.5 Q-1 -5 4 -2.5 Q6 1.5 1 4 Q-5 4 -4.5 -1.5Z" fill="#5A2533" stroke="#3A1420" stroke-width=".8"/>
+    <rect id="t-apricot" x="-4.5" y="-3.5" width="9" height="7" rx="2.5" fill="#F2A03D" stroke="#C9771A" stroke-width=".8"/>
+    <rect id="t-sprinkle" x="-4" y="-1.6" width="8" height="3.2" rx="1.6"/>
+  </defs>
+
+  <!-- Cake pop (used in the logo, About section) -->
+  <symbol id="pop" viewBox="0 0 270 360">
+    <g>
+      <circle cx="186" cy="25" r="7" fill="#E6246A"/>
+      <circle cx="231" cy="15" r="8.5" fill="#E6246A"/>
+      <circle cx="213" cy="46" r="5" fill="#fff"/>
+      <circle cx="252" cy="48" r="6" fill="#F7931E"/>
+      <circle cx="243" cy="78" r="7" fill="#fff"/>
+      <circle cx="60" cy="36" r="8.5" fill="#E6246A"/>
+      <circle cx="27" cy="78" r="7" fill="#fff"/>
+      <circle cx="17" cy="136" r="7.5" fill="#E6246A"/>
+      <circle cx="31" cy="166" r="4" fill="#fff"/>
+      <circle cx="24" cy="194" r="7" fill="#E6246A"/>
+      <circle cx="50" cy="214" r="5" fill="#fff"/>
+      <circle cx="52" cy="242" r="6" fill="#E6246A"/>
+      <circle cx="66" cy="284" r="6.5" fill="#fff"/>
+      <circle cx="92" cy="312" r="6" fill="#E6246A"/>
+      <circle cx="116" cy="336" r="5" fill="#F7931E"/>
+      <circle cx="242" cy="206" r="6" fill="#fff"/>
+      <circle cx="246" cy="252" r="6.5" fill="#E6246A"/>
+      <circle cx="236" cy="300" r="6" fill="#E6246A"/>
+      <circle cx="226" cy="340" r="7" fill="#fff"/>
+    </g>
+    <g transform="rotate(-10 141 135)">
+      <rect x="126" y="150" width="30" height="204" rx="15" fill="#fff"/>
+      <rect x="133" y="150" width="16" height="197" rx="8" fill="url(#g-stick)" stroke="#D9B27C" stroke-width="2"/>
+    </g>
+    <circle cx="141" cy="135" r="97" fill="#fff"/>
+    <circle cx="141" cy="135" r="86" fill="url(#g-pop)" stroke="#CC1A5D" stroke-width="2"/>
+    <path d="M83 114 A 62 62 0 0 1 115 79" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".5"/>
+    <circle cx="78" cy="138" r="6" fill="#fff" opacity=".4"/>
+    <g>
+      <g fill="#fff">
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(144 64) rotate(20)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(166 66) rotate(-30)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(186 84) rotate(60)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(106 84) rotate(-40)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(80 112) rotate(10)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(204 110) rotate(30)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(185 121) rotate(0)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(90 145) rotate(-20)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(165 145) rotate(-50)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(103 179) rotate(15)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(130 180) rotate(-35)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(166 174) rotate(50)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(198 170) rotate(-10)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(120 200) rotate(30)"/>
+      </g>
+      <g fill="#FFD23F">
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(166 99) rotate(-20)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(117 116) rotate(-60)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(139 133) rotate(30)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(106 146) rotate(40)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(204 141) rotate(80)"/>
+      </g>
+      <g fill="#F7931E">
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(134 100) rotate(70)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(148 174) rotate(70)"/>
+        <rect x="-6.5" y="-2.75" width="13" height="5.5" rx="2.75" transform="translate(147 200) rotate(-60)"/>
+      </g>
+    </g>
+    <!-- bow -->
+    <g transform="translate(164 268) rotate(-10)" stroke-linejoin="round">
+      <g fill="#fff" stroke="#fff" stroke-width="10">
+        <path d="M0 0 C -14 -24 -54 -36 -60 -12 C -64 6 -34 18 0 0 Z"/>
+        <path d="M0 0 C 14 -24 54 -36 60 -12 C 64 6 34 18 0 0 Z"/>
+        <path d="M-4 2 L -28 44 L -17 40 L -12 52 L 6 6 Z"/>
+        <path d="M4 2 L 28 44 L 17 40 L 12 52 L -6 6 Z"/>
+        <circle r="11"/>
+      </g>
+      <g fill="#E6246A" stroke="#B5124C" stroke-width="2">
+        <path d="M-4 2 L -28 44 L -17 40 L -12 52 L 6 6 Z"/>
+        <path d="M4 2 L 28 44 L 17 40 L 12 52 L -6 6 Z"/>
+        <path d="M0 0 C -14 -24 -54 -36 -60 -12 C -64 6 -34 18 0 0 Z"/>
+        <path d="M0 0 C 14 -24 54 -36 60 -12 C 64 6 34 18 0 0 Z"/>
+      </g>
+      <g fill="none" stroke="#B5124C" stroke-width="3" stroke-linecap="round" opacity=".75">
+        <path d="M-10 -3 C -22 -14 -40 -20 -48 -12"/>
+        <path d="M10 -3 C 22 -14 40 -20 48 -12"/>
+      </g>
+      <circle r="10" fill="#E6246A" stroke="#B5124C" stroke-width="2"/>
+      <circle cx="-3" cy="-3" r="3" fill="#fff" opacity=".5"/>
+    </g>
+  </symbol>
+
+  <!-- Full logo: cake pop + lettering -->
+  <symbol id="logo" viewBox="0 0 860 395">
+    <use href="#pop" x="0" y="0" width="270" height="360"/>
+    <g font-family="Fredoka, 'Baloo 2', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif" font-weight="700" font-size="156" stroke-linejoin="round" stroke-linecap="round" letter-spacing="-1">
+      <g fill="#E6246A" stroke="#E6246A" stroke-width="42" transform="translate(4 9)">
+        <text x="284" y="180" letter-spacing="6">Sweet</text>
+        <text x="284" y="326">Pops<tspan dx="10">SA</tspan></text>
+      </g>
+      <g fill="#fff" stroke="#fff" stroke-width="32">
+        <text x="284" y="180" letter-spacing="6">Sweet</text>
+        <text x="284" y="326">Pops<tspan dx="10">SA</tspan></text>
+      </g>
+      <g stroke-width="4" paint-order="stroke">
+        <text x="284" y="180" letter-spacing="6" fill="url(#g-pinktext)" stroke="#B70F4C">Sweet</text>
+        <text x="284" y="326" fill="url(#g-pinktext)" stroke="#B70F4C">Pops<tspan dx="10" fill="url(#g-goldtext)" stroke="#CF8600">SA</tspan></text>
+      </g>
+      <g fill="url(#g-gloss)">
+        <text x="284" y="180" letter-spacing="6">Sweet</text>
+        <text x="284" y="326">Pops<tspan dx="10">SA</tspan></text>
+      </g>
+    </g>
+  </symbol>
+
+  <!-- Plain sandwich cookie (front view) -->
+  <symbol id="cookie" viewBox="0 0 120 120">
+    <ellipse cx="60" cy="108" rx="34" ry="5" fill="#3B1C10" opacity=".14"/>
+    <circle cx="60" cy="58" r="42" fill="#2B1A15"/>
+    <circle cx="60" cy="58" r="40.5" fill="none" stroke="#3D2822" stroke-width="1.5"/>
+    <circle cx="60" cy="58" r="31" fill="none" stroke="#3D2822" stroke-width="2.5"/>
+    <g fill="#3D2822">
+      <circle cx="96" cy="58" r="2.2"/><circle cx="91.2" cy="76" r="2.2"/><circle cx="78" cy="89.2" r="2.2"/>
+      <circle cx="60" cy="94" r="2.2"/><circle cx="42" cy="89.2" r="2.2"/><circle cx="28.8" cy="76" r="2.2"/>
+      <circle cx="24" cy="58" r="2.2"/><circle cx="28.8" cy="40" r="2.2"/><circle cx="42" cy="26.8" r="2.2"/>
+      <circle cx="60" cy="22" r="2.2"/><circle cx="78" cy="26.8" r="2.2"/><circle cx="91.2" cy="40" r="2.2"/>
+    </g>
+    <g fill="none" stroke="#3D2822" stroke-width="2.5" stroke-linecap="round">
+      <circle cx="60" cy="58" r="9"/>
+      <path d="M60 36v8M60 72v8M38 58h8M74 58h8M44.4 42.4l5.6 5.6M70 68l5.6 5.6M75.6 42.4L70 48M50 68l-5.6 5.6"/>
+    </g>
+    <path d="M28 36 A 38 38 0 0 1 50 20" fill="none" stroke="#6A4C44" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+  </symbol>
+
+  <symbol id="art-oreo-dark" viewBox="0 0 120 120">
+    <use href="#cookie" width="120" height="120"/>
+    <g clip-path="url(#clip-coat)">
+      <path d="M8 60 C 20 53 28 64 37 60 C 44 57 45 75 51 74 C 57 73 55 59 65 59 C 75 59 77 69 84 65 C 91 61 99 54 112 59 V 112 H 8 Z" fill="url(#g-choc-dark)" stroke="#2A130A" stroke-width="1.5"/>
+    </g>
+    <path d="M26 82 C 32 92 42 98 54 100" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="art-oreo-white" viewBox="0 0 120 120">
+    <use href="#cookie" width="120" height="120"/>
+    <g clip-path="url(#clip-coat)">
+      <path d="M8 60 C 20 53 28 64 37 60 C 44 57 45 75 51 74 C 57 73 55 59 65 59 C 75 59 77 69 84 65 C 91 61 99 54 112 59 V 112 H 8 Z" fill="url(#g-choc-white)" stroke="#D9C39E" stroke-width="1.5"/>
+    </g>
+    <path d="M26 82 C 32 92 42 98 54 100" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="art-oreo-pink" viewBox="0 0 120 120">
+    <use href="#cookie" width="120" height="120"/>
+    <g clip-path="url(#clip-coat)">
+      <path d="M8 60 C 20 53 28 64 37 60 C 44 57 45 75 51 74 C 57 73 55 59 65 59 C 75 59 77 69 84 65 C 91 61 99 54 112 59 V 112 H 8 Z" fill="url(#g-choc-pink)" stroke="#C92E6C" stroke-width="1.5"/>
+    </g>
+    <g fill="#fff">
+      <use href="#t-sprinkle" transform="translate(34 78) rotate(30)"/>
+      <use href="#t-sprinkle" transform="translate(62 86) rotate(-20)"/>
+      <use href="#t-sprinkle" transform="translate(86 76) rotate(60)"/>
+    </g>
+    <g fill="#FFD23F">
+      <use href="#t-sprinkle" transform="translate(48 90) rotate(-50)"/>
+      <use href="#t-sprinkle" transform="translate(76 92) rotate(15)"/>
+      <use href="#t-sprinkle" transform="translate(24 70) rotate(80)"/>
+    </g>
+    <path d="M26 82 C 32 92 42 98 54 100" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="art-bark-classic" viewBox="0 0 120 120">
+    <ellipse cx="62" cy="108" rx="46" ry="5" fill="#3B1C10" opacity=".14"/>
+    <path d="M54 50 L84 22 L110 44 L108 82 L78 100 L60 86 Z" fill="url(#g-bark-milk)" stroke="#5A3020" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M60 52 Q70 46 80 50 T100 52 M64 70 Q76 62 88 68 T104 66 M70 86 Q80 80 92 84" fill="none" stroke="#C99572" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>
+    <path d="M84 22 L110 44" stroke="#D4A27E" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M10 74 L30 40 L62 34 L70 62 L52 92 L18 94 Z" fill="url(#g-bark)" stroke="#2A130A" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M22 66 Q34 58 46 64 T66 58 M20 82 Q32 74 44 80 T60 76" fill="none" stroke="#86553A" stroke-width="2.5" stroke-linecap="round" opacity=".75"/>
+    <path d="M30 40 L62 34" stroke="#8E5D40" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M72 94 L90 86 L98 104 L76 108 Z" fill="url(#g-bark)" stroke="#2A130A" stroke-width="1.5" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="art-bark-nut" viewBox="0 0 120 120">
+    <ellipse cx="62" cy="108" rx="46" ry="5" fill="#3B1C10" opacity=".14"/>
+    <path d="M54 50 L84 22 L110 44 L108 82 L78 100 L60 86 Z" fill="url(#g-bark)" stroke="#2A130A" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M84 22 L110 44" stroke="#8E5D40" stroke-width="2.5" stroke-linecap="round"/>
+    <use href="#t-almond" transform="translate(88 40) rotate(30)"/>
+    <use href="#t-pumpkin" transform="translate(99 62) rotate(-20)"/>
+    <use href="#t-sunflower" transform="translate(82 76) rotate(40)"/>
+    <use href="#t-hazel" transform="translate(94 82)"/>
+    <use href="#t-pumpkin" transform="translate(76 54) rotate(70)"/>
+    <path d="M10 74 L30 40 L62 34 L70 62 L52 92 L18 94 Z" fill="url(#g-bark)" stroke="#2A130A" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M30 40 L62 34" stroke="#8E5D40" stroke-width="2.5" stroke-linecap="round"/>
+    <use href="#t-almond" transform="translate(36 52) rotate(-30)"/>
+    <use href="#t-pumpkin" transform="translate(51 46) rotate(15)"/>
+    <use href="#t-hazel" transform="translate(45 69)"/>
+    <use href="#t-sunflower" transform="translate(27 80) rotate(60)"/>
+    <use href="#t-pumpkin" transform="translate(59 62) rotate(70)"/>
+    <use href="#t-almond" transform="translate(30 65) rotate(10)"/>
+    <use href="#t-sunflower" transform="translate(46 83) rotate(-20)"/>
+    <path d="M72 94 L90 86 L98 104 L76 108 Z" fill="url(#g-bark)" stroke="#2A130A" stroke-width="1.5" stroke-linejoin="round"/>
+    <use href="#t-sunflower" transform="translate(85 98) rotate(20)"/>
+  </symbol>
+
+  <symbol id="art-bark-fruit" viewBox="0 0 120 120">
+    <ellipse cx="62" cy="108" rx="46" ry="5" fill="#3B1C10" opacity=".14"/>
+    <path d="M54 50 L84 22 L110 44 L108 82 L78 100 L60 86 Z" fill="url(#g-bark-milk)" stroke="#5A3020" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M84 22 L110 44" stroke="#D4A27E" stroke-width="2.5" stroke-linecap="round"/>
+    <use href="#t-cranberry" transform="translate(88 40)"/>
+    <use href="#t-apricot" transform="translate(99 60) rotate(-15)"/>
+    <use href="#t-raisin" transform="translate(82 76)"/>
+    <use href="#t-almond" transform="translate(95 82) rotate(-40)"/>
+    <use href="#t-cranberry" transform="translate(76 56)"/>
+    <path d="M10 74 L30 40 L62 34 L70 62 L52 92 L18 94 Z" fill="url(#g-bark)" stroke="#2A130A" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M30 40 L62 34" stroke="#8E5D40" stroke-width="2.5" stroke-linecap="round"/>
+    <use href="#t-cranberry" transform="translate(36 52)"/>
+    <use href="#t-almond" transform="translate(51 46) rotate(15)"/>
+    <use href="#t-apricot" transform="translate(45 69) rotate(20)"/>
+    <use href="#t-raisin" transform="translate(27 80) rotate(40)"/>
+    <use href="#t-cranberry" transform="translate(59 62)"/>
+    <use href="#t-raisin" transform="translate(31 64) rotate(-30)"/>
+    <use href="#t-cranberry" transform="translate(46 84)"/>
+    <path d="M72 94 L90 86 L98 104 L76 108 Z" fill="url(#g-bark)" stroke="#2A130A" stroke-width="1.5" stroke-linejoin="round"/>
+    <use href="#t-cranberry" transform="translate(85 98)"/>
+  </symbol>
+
+  <symbol id="art-minibars" viewBox="0 0 120 120">
+    <ellipse cx="62" cy="108" rx="44" ry="5" fill="#3B1C10" opacity=".14"/>
+    <g transform="rotate(-14 44 64)">
+      <rect x="20" y="28" width="48" height="72" rx="6" fill="#4E2716" stroke="#2E140A" stroke-width="1.5"/>
+      <g fill="#683720" stroke="#84503A" stroke-width="1">
+        <rect x="25" y="33" width="17" height="19" rx="3"/>
+        <rect x="46" y="33" width="17" height="19" rx="3"/>
+        <rect x="25" y="55" width="17" height="19" rx="3"/>
+        <rect x="46" y="55" width="17" height="19" rx="3"/>
+        <rect x="25" y="77" width="17" height="18" rx="3"/>
+        <rect x="46" y="77" width="17" height="18" rx="3"/>
+      </g>
+    </g>
+    <g transform="rotate(12 80 62)">
+      <rect x="58" y="24" width="46" height="76" rx="6" fill="#E6246A" stroke="#B5124C" stroke-width="1.5"/>
+      <path d="M58 38 V30 a6 6 0 0 1 6 -6 h34 a6 6 0 0 1 6 6 v8 Z" fill="#F6C915" stroke="#D29E00" stroke-width="1.5"/>
+      <path d="M64 27v8M70 27v8M76 27v8M82 27v8M88 27v8M94 27v8M100 27v8" stroke="#D29E00" stroke-width="1" opacity=".7"/>
+      <rect x="58.75" y="50" width="44.5" height="24" fill="#fff"/>
+      <path d="M81 69 C 73 63 71 58 75 55.5 C 78 53.5 80.5 55.5 81 57 C 81.5 55.5 84 53.5 87 55.5 C 91 58 89 63 81 69 Z" fill="#E6246A"/>
+      <g fill="#fff" opacity=".85"><circle cx="66" cy="86" r="1.8"/><circle cx="76" cy="92" r="1.5"/><circle cx="92" cy="86" r="1.8"/><circle cx="84" cy="80" r="1.3"/></g>
+    </g>
+  </symbol>
+</svg>
+
+<a class="skip" href="#flavours">Skip to the flavours</a>
+
+<!-- ============ HEADER ============ -->
+<header class="site-header" id="header">
+  <div class="wrap header-inner">
+    <a href="#top" class="brand" aria-label="Sweet Pops SA – back to top">
+      <svg class="logo-svg" viewBox="0 0 860 395" aria-hidden="true" focusable="false"><use href="#logo"/></svg>
+    </a>
+    <nav class="main-nav" id="main-nav" aria-label="Main">
+      <a href="#top" data-nav="top">Home</a>
+      <a href="#flavours" data-nav="flavours">Flavours</a>
+      <a href="#box" data-nav="box">Treat Box</a>
+      <a href="#gallery" data-nav="gallery" data-gallery-link>Gallery</a>
+      <a href="#about" data-nav="about">About</a>
+      <a href="#contact" data-nav="contact">Contact</a>
+    </nav>
+    <a href="#box" class="box-btn" id="box-btn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 7h18v3H3zM12 7v14M12 7c-1.6-2.8-5.2-3.2-5.2-1.2S10.4 7 12 7zm0 0c1.6-2.8 5.2-3.2 5.2-1.2S13.6 7 12 7z"/></svg>
+      <span class="label">My box</span>
+      <span class="count" data-count aria-label="treats in your box">0</span>
+    </a>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Open menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="top">
+    <div class="wrap hero-inner">
+      <h1 class="sr-only">Sweet Pops SA – hand-dipped Oreos, chocolate bark and mini chocolate bars</h1>
+      <svg class="hero-logo" viewBox="0 0 860 395" role="img" aria-label="Sweet Pops SA logo"><use href="#logo"/></svg>
+      <p class="hero-tagline">Hand-dipped treats, <span>mixed just for you.</span></p>
+      <p class="hero-sub">Choose your favourite flavours, mix them into your own treat box and send your order straight to us on WhatsApp.</p>
+      <div class="hero-cta">
+        <a class="btn btn-lg" href="#flavours">Choose your flavours</a>
+        <a class="btn btn-lg btn-white" href="#box">Build a treat box</a>
+      </div>
+      <ul class="hero-chips">
+        <li>Hand-dipped</li>
+        <li>Made in-house</li>
+        <li>Perfect for parties &amp; gifts</li>
+      </ul>
+      <div class="hero-treats" id="hero-treats" aria-hidden="true"></div>
+    </div>
+    <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44 C 240 92 470 6 720 34 S 1210 82 1440 30 V80 H0 Z" fill="#FFFBF3"/></svg>
+  </section>
+
+  <!-- ============ FLAVOURS ============ -->
+  <section class="section" id="flavours">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow">Flavours &amp; pricing</span>
+        <h2>Choose Your Flavour</h2>
+        <p>Tap <strong>Add to box</strong> on anything you fancy — mix and match as many flavours as you like.</p>
+      </header>
+      <div class="filters" id="filters" role="group" aria-label="Filter flavours"></div>
+      <div class="grid" id="flavour-grid"></div>
+      <noscript><p class="noscript">Please switch on JavaScript to see our flavours and build a treat box.</p></noscript>
+    </div>
+  </section>
+
+  <!-- ============ TREAT BOX / ORDER ============ -->
+  <section class="section section-box" id="box">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow">Pick &amp; mix</span>
+        <h2>Build Your Treat Box</h2>
+        <p>Mix any flavours together. When you're happy, add your details and send the order to us — we'll confirm the price, date and collection or delivery with you.</p>
+      </header>
+
+      <div class="box-layout">
+        <div class="panel box-panel">
+          <div class="treat-box" aria-hidden="true">
+            <div class="box-tag">
+              <svg viewBox="0 0 270 360"><use href="#pop"/></svg>
+              <span>My Sweet Pops box</span>
+            </div>
+            <div class="box-tray" id="box-tray"></div>
+          </div>
+
+          <div class="box-empty" id="box-empty">
+            <p><strong>Your box is empty.</strong> Add some treats from the flavours above and they'll appear here.</p>
+            <a class="btn btn-sm" href="#flavours">Choose flavours</a>
+          </div>
+
+          <ul class="box-list" id="box-list" aria-label="Treats in your box"></ul>
+          <div class="box-summary" id="box-summary" aria-live="polite"></div>
+          <button type="button" class="link-btn" id="clear-box">Empty my box</button>
+        </div>
+
+        <form class="panel order-form" id="order-form" novalidate>
+          <div id="order-fields">
+            <h3>Your details</h3>
+            <p class="lead">So we know who the treats are for.</p>
+
+            <div class="row2">
+              <div class="field">
+                <label for="f-name">Name <span class="req">*</span></label>
+                <input class="input" id="f-name" name="name" autocomplete="name" required>
+              </div>
+              <div class="field">
+                <label for="f-phone">Cell number <span class="req">*</span></label>
+                <input class="input" id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="e.g. 082 123 4567">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="f-date">When do you need it?</label>
+              <input class="input" id="f-date" name="date" type="date">
+            </div>
+
+            <fieldset class="field" id="method-field">
+              <legend>Collection or delivery?</legend>
+              <div class="choice">
+                <label><input type="radio" name="method" value="Collection" checked> Collect</label>
+                <label><input type="radio" name="method" value="Delivery"> Delivery</label>
+              </div>
+            </fieldset>
+
+            <div class="field" id="address-field" hidden>
+              <label for="f-address">Delivery address or area <span class="req">*</span></label>
+              <input class="input" id="f-address" name="address" autocomplete="street-address">
+              <small class="hint">Delivery cost depends on your area — we'll confirm it with you.</small>
+            </div>
+
+            <div class="field">
+              <label for="f-notes">Occasion &amp; notes</label>
+              <textarea class="input" id="f-notes" name="notes" rows="3" placeholder="e.g. Birthday party for 20 kids, pink &amp; white theme"></textarea>
+            </div>
+
+            <p class="form-error" id="form-error" role="alert"></p>
+
+            <div class="order-actions">
+              <button type="submit" class="btn btn-lg btn-wa" id="send-btn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M8.6 8.2c.2-.5.6-.6 1-.6h.5c.2 0 .4.1.5.4l.8 1.9c.1.2 0 .5-.1.6l-.6.7c-.1.1-.1.3 0 .5.6 1 1.4 1.9 2.5 2.5.2.1.4.1.5 0l.7-.8c.2-.2.4-.2.6-.1l1.9.9c.2.1.3.3.3.5v.4c0 .5-.3 1-.8 1.2-.6.3-1.4.4-2.4.1-2.2-.7-4.2-2.6-5.1-4.8-.4-1-.4-2.1-.1-2.8z" class="fill"/></svg>
+                <span id="send-label">Send order on WhatsApp</span>
+              </button>
+              <button type="button" class="btn btn-outline" id="email-btn" hidden>Email order</button>
+              <button type="button" class="btn btn-ghost" id="copy-btn">Copy order text</button>
+            </div>
+            <p class="fine" id="order-fine">Nothing is charged online. We'll reply to confirm availability, the final price and how to pay.</p>
+          </div>
+
+          <div class="order-done" id="order-done" hidden>
+            <div class="done-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+            <h3 id="done-title">Almost done!</h3>
+            <p id="done-text"></p>
+            <div class="order-actions">
+              <a class="btn btn-wa" id="done-again" href="#" target="_blank" rel="noopener" hidden>Open WhatsApp again</a>
+              <button type="button" class="btn btn-outline" id="done-edit">Change my order</button>
+              <button type="button" class="btn btn-ghost" id="done-new">Start a new box</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section class="section" id="how">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow">Easy as 1, 2, 3</span>
+        <h2>How Ordering Works</h2>
+      </header>
+      <ol class="steps">
+        <li class="step reveal">
+          <span class="num">1</span>
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
+          <h3>Choose</h3>
+          <p>Browse the flavours and add your favourites.</p>
+        </li>
+        <li class="step reveal">
+          <span class="num">2</span>
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 7h18v3H3zM12 7v14M12 7c-1.6-2.8-5.2-3.2-5.2-1.2S10.4 7 12 7zm0 0c1.6-2.8 5.2-3.2 5.2-1.2S13.6 7 12 7z"/></svg></span>
+          <h3>Mix</h3>
+          <p>Mix as many flavours as you like into one treat box.</p>
+        </li>
+        <li class="step reveal">
+          <span class="num">3</span>
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M8 11h8M8 14h5"/></svg></span>
+          <h3>Send</h3>
+          <p>Send your order on WhatsApp and we'll confirm everything with you.</p>
+        </li>
+      </ol>
+
+      <h3 class="occasions-title reveal">Perfect for…</h3>
+      <ul class="occasions">
+        <li class="occasion reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M5 16c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0M12 12V8.5M12 6.3c.9 0 1.4-.8 1.4-1.6S12 2.5 12 2.5s-1.4 1.4-1.4 2.2.5 1.6 1.4 1.6z"/></svg>Birthdays</li>
+        <li class="occasion reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4M10.5 3c-.3 1-.5 2-.5 3M13.5 3c.3 1 .5 2 .5 3M8 8a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM8 11h3M8 14h3M8 17h3"/></svg>Baby showers</li>
+        <li class="occasion reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1 13H7zM9 8V6.5a3 3 0 0 1 6 0V8M10 13.5l1.4 1.4 2.8-2.8"/></svg>Party favours</li>
+        <li class="occasion reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 7h18v3H3zM12 7v14M12 7c-1.6-2.8-5.2-3.2-5.2-1.2S10.4 7 12 7zm0 0c1.6-2.8 5.2-3.2 5.2-1.2S13.6 7 12 7z"/></svg>Gifts</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ GALLERY (shown only when photos are listed in js/config.js) ============ -->
+  <section class="section section-gallery" id="gallery" hidden>
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow">Gallery</span>
+        <h2>Fresh From Our Kitchen</h2>
+      </header>
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section class="section about" id="about">
+    <div class="wrap about-inner">
+      <div class="about-art reveal" aria-hidden="true">
+        <svg viewBox="0 0 270 360"><use href="#pop"/></svg>
+      </div>
+      <div class="about-text reveal">
+        <span class="eyebrow">About us</span>
+        <h2>Made by Hand, With Love</h2>
+        <div id="about-text"></div>
+        <a class="btn" href="#flavours">See the flavours</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CONTACT ============ -->
+  <section class="section" id="contact">
+    <div class="wrap">
+      <header class="section-head reveal">
+        <span class="eyebrow">Say hello</span>
+        <h2>Get In Touch</h2>
+        <p>Questions about flavours, big orders or special colours? We'd love to hear from you.</p>
+      </header>
+      <div class="contact-grid" id="contact-grid"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="site-footer">
+  <svg class="wave wave-top" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 36 C 260 -6 520 70 760 44 S 1230 0 1440 40 V0 H0 Z" fill="#FFFBF3"/></svg>
+  <div class="wrap footer-inner">
+    <a href="#top" aria-label="Back to top"><svg class="footer-logo" viewBox="0 0 860 395" aria-hidden="true"><use href="#logo"/></svg></a>
+    <p class="footer-tag">Hand-dipped treats, mixed just for you.</p>
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="#flavours">Flavours</a>
+      <a href="#box">Treat Box</a>
+      <a href="#gallery" data-gallery-link>Gallery</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <p class="copy">© <span id="year"></span> Sweet Pops SA<span id="footer-area"></span></p>
+  </div>
+</footer>
+
+<a href="#box" class="mobile-bar" id="mobile-bar" aria-hidden="true" tabindex="-1">
+  <span><strong data-count>0</strong> <span data-count-word>treats</span> in your box</span>
+  <span class="go">Review &amp; order</span>
+</a>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</body>
+</html>

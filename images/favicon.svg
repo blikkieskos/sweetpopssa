@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 34 202 202">
+  <defs>
+    <radialGradient id="g" cx="38%" cy="32%" r="78%">
+      <stop offset="0" stop-color="#FF6FA3"/>
+      <stop offset=".55" stop-color="#E8296E"/>
+      <stop offset="1" stop-color="#C8175A"/>
+    </radialGradient>
+    <rect id="s" x="-8" y="-3.4" width="16" height="6.8" rx="3.4"/>
+  </defs>
+  <circle cx="141" cy="135" r="99" fill="#fff"/>
+  <circle cx="141" cy="135" r="88" fill="url(#g)" stroke="#CC1A5D" stroke-width="2"/>
+  <path d="M83 114 A 62 62 0 0 1 115 79" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".5"/>
+  <g fill="#fff">
+    <use href="#s" transform="translate(150 70) rotate(20)"/>
+    <use href="#s" transform="translate(186 92) rotate(60)"/>
+    <use href="#s" transform="translate(96 150) rotate(-20)"/>
+    <use href="#s" transform="translate(168 150) rotate(-50)"/>
+    <use href="#s" transform="translate(120 190) rotate(15)"/>
+    <use href="#s" transform="translate(196 172) rotate(-10)"/>
+  </g>
+  <g fill="#FFD23F">
+    <use href="#s" transform="translate(120 112) rotate(-60)"/>
+    <use href="#s" transform="translate(150 128) rotate(30)"/>
+    <use href="#s" transform="translate(206 135) rotate(80)"/>
+  </g>
+  <g fill="#F7931E">
+    <use href="#s" transform="translate(162 190) rotate(70)"/>
+    <use href="#s" transform="translate(88 118) rotate(10)"/>
+  </g>
+</svg>

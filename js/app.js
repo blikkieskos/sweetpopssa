@@ -1,0 +1,573 @@
+/* =====================================================================
+   Sweet Pops SA — site behaviour
+   Plain JavaScript, no libraries, no build step.
+   Settings, prices and flavours live in js/config.js.
+   ===================================================================== */
+(() => {
+  "use strict";
+
+  const CFG = window.SWEETPOPS || {};
+  const BIZ = CFG.business || {};
+  const ORDERING = CFG.ordering || {};
+  const PRODUCTS = Array.isArray(CFG.products) ? CFG.products : [];
+  const CURRENCY = CFG.currency || "R";
+  const NAME = BIZ.name || "Sweet Pops SA";
+  const WA = String(BIZ.whatsapp || "").replace(/\D/g, "");
+  const EMAIL = String(BIZ.email || "").trim();
+  const byId = new Map(PRODUCTS.map(p => [p.id, p]));
+
+  const TINTS = {
+    "oreo-dark": "#FCE3EC", "oreo-white": "#FFF1CF", "oreo-pink": "#FDE0EC",
+    "bark-classic": "#F7E8DA", "bark-nut": "#FFF0D3", "bark-fruit": "#FCE3E6",
+    "minibars": "#FFF1CF"
+  };
+
+  const ICONS = {
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
+    close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M8 11h8M8 14h5"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    insta: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1.1" class="fill"/></svg>',
+    fb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>',
+    tiktok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2.2 4.4 5 4.7"/></svg>',
+    box: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 7h18v3H3zM12 7v14M12 7c-1.6-2.8-5.2-3.2-5.2-1.2S10.4 7 12 7zm0 0c1.6-2.8 5.2-3.2 5.2-1.2S13.6 7 12 7z"/></svg>'
+  };
+
+  /* ---------- helpers ---------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const hasPrice = p => typeof p.price === "number" && isFinite(p.price) && p.price > 0;
+  const money = n => CURRENCY + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+  const tint = p => TINTS[p.art] || "#FFF2F7";
+  const artSVG = name => `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#art-${esc(name)}"></use></svg>`;
+  const plural = (n, one, many) => (n === 1 ? one : many);
+
+  const store = {
+    get(key, fallback) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable — fine */ }
+    }
+  };
+  const KEY_BOX = "sweetpops.box.v1";
+  const KEY_FORM = "sweetpops.form.v1";
+
+  /* ---------- box state ---------- */
+  let box = cleanBox(store.get(KEY_BOX, {}));
+  let filter = "all";
+  let shownSlots = 0;
+  let lastMessage = "";
+
+  function cleanBox(raw) {
+    const out = {};
+    if (raw && typeof raw === "object") {
+      for (const [id, q] of Object.entries(raw)) {
+        const n = Math.floor(Number(q));
+        if (byId.has(id) && n > 0) out[id] = clamp(n, 1, 999);
+      }
+    }
+    return out;
+  }
+  const count = () => Object.values(box).reduce((a, b) => a + b, 0);
+  const lines = () => PRODUCTS.filter(p => box[p.id]).map(p => ({ p, qty: box[p.id] }));
+  function totals() {
+    let total = 0, unpriced = 0;
+    lines().forEach(({ p, qty }) => { if (hasPrice(p)) total += p.price * qty; else unpriced++; });
+    return { total, unpriced, flavours: lines().length };
+  }
+
+  function setQty(id, qty, scope) {
+    const p = byId.get(id);
+    if (!p) return;
+    const before = box[id] || 0;
+    qty = clamp(Math.floor(Number(qty) || 0), 0, 999);
+    if (qty > 0) box[id] = qty; else delete box[id];
+    store.set(KEY_BOX, box);
+    keepFocus(() => { refreshControls(id); renderBox(); });
+    if (scope === "card") {
+      if (qty > before) { toast(`${before ? "Another" : "Added"} ${p.name} ${before ? "added" : "to your box"}`, true); bump(); }
+      else if (qty === 0 && before) toast(`Removed ${p.name}`);
+    }
+    if (qty !== before) hideDone();
+  }
+
+  // Re-focus the equivalent control after a re-render (keyboard friendly).
+  function keepFocus(fn) {
+    const a = document.activeElement;
+    const key = a && a.dataset && a.dataset.act ? { act: a.dataset.act, id: a.dataset.id, scope: a.dataset.scope } : null;
+    fn();
+    if (!key) return;
+    const sel = `[data-scope="${key.scope}"][data-id="${key.id}"]`;
+    const el = $(`${sel}[data-act="${key.act}"]`) || $(`${sel}[data-act="inc"]`) || (key.scope === "line" ? $("#box-list [data-act]") || $("#box-empty a") : null);
+    if (el) el.focus({ preventScroll: true });
+  }
+
+  /* ---------- flavour cards ---------- */
+  function priceHTML(p) {
+    if (!hasPrice(p)) return `<span class="price ask">Price on request</span>`;
+    return `<span class="price">${money(p.price)}${p.unit ? `<small>${esc(p.unit)}</small>` : ""}</span>`;
+  }
+  function stepperHTML(p, scope) {
+    const q = box[p.id] || 0;
+    const n = esc(p.name);
+    return `<div class="stepper" role="group" aria-label="${n} quantity">
+      <button type="button" data-act="dec" data-id="${esc(p.id)}" data-scope="${scope}" aria-label="One less ${n}">${ICONS.minus}</button>
+      <input type="number" inputmode="numeric" min="0" max="999" value="${q}" data-act="qty" data-id="${esc(p.id)}" data-scope="${scope}" aria-label="How many ${n}">
+      <button type="button" data-act="inc" data-id="${esc(p.id)}" data-scope="${scope}" aria-label="One more ${n}">${ICONS.plus}</button>
+    </div>`;
+  }
+  function controlsHTML(p) {
+    if (box[p.id]) return stepperHTML(p, "card");
+    return `<button type="button" class="btn btn-sm" data-act="inc" data-id="${esc(p.id)}" data-scope="card">${ICONS.plus}<span>Add to box</span></button>`;
+  }
+  function cardHTML(p) {
+    const badge = p.badge ? `<span class="badge${/new/i.test(p.badge) ? " badge-new" : ""}">${esc(p.badge)}</span>` : "";
+    return `<article class="card reveal" data-cat="${esc(p.category)}" data-id="${esc(p.id)}">
+      <div class="card-art" style="--tint:${tint(p)}">${artSVG(p.art)}${badge}</div>
+      <div class="card-body"><h3>${esc(p.name)}</h3><p>${esc(p.description)}</p></div>
+      <div class="card-foot">${priceHTML(p)}<div class="ctl" data-ctl="${esc(p.id)}">${controlsHTML(p)}</div></div>
+    </article>`;
+  }
+  function renderCards() {
+    $("#flavour-grid").innerHTML = PRODUCTS.map(cardHTML).join("");
+  }
+  function refreshControls(id) {
+    const p = byId.get(id);
+    const slot = $(`[data-ctl="${id}"]`);
+    if (p && slot) slot.innerHTML = controlsHTML(p);
+  }
+
+  function renderFilters() {
+    const cats = (CFG.categories || []).filter(c => c.id === "all" || PRODUCTS.some(p => p.category === c.id));
+    const wrap = $("#filters");
+    if (cats.length < 3) { wrap.hidden = true; return; }
+    wrap.innerHTML = cats.map(c => `<button type="button" class="chip" data-filter="${esc(c.id)}" aria-pressed="${c.id === filter}">${esc(c.label)}</button>`).join("");
+    wrap.addEventListener("click", e => {
+      const b = e.target.closest("[data-filter]");
+      if (!b) return;
+      filter = b.dataset.filter;
+      $$(".chip", wrap).forEach(c => c.setAttribute("aria-pressed", String(c === b)));
+      $$("#flavour-grid .card").forEach(card => { card.hidden = filter !== "all" && card.dataset.cat !== filter; });
+    });
+  }
+
+  /* ---------- treat box ---------- */
+  function renderBox() {
+    const n = count();
+    $$("[data-count]").forEach(el => { el.textContent = n; });
+    $$("[data-count-word]").forEach(el => { el.textContent = plural(n, "treat", "treats"); });
+
+    // Box picture: one little treat per item, up to 24 spaces.
+    const MAX = 24;
+    const units = [];
+    lines().forEach(({ p, qty }) => { for (let i = 0; i < qty && units.length < MAX; i++) units.push(p); });
+    const overflow = n > MAX ? n - (MAX - 1) : 0;
+    const shown = overflow ? units.slice(0, MAX - 1) : units;
+    let html = shown.map((p, i) => `<div class="slot filled${i >= shownSlots ? " new" : ""}" style="--tint:${tint(p)}" title="${esc(p.name)}">${artSVG(p.art)}</div>`).join("");
+    if (overflow) html += `<div class="slot more">+${overflow}</div>`;
+    const used = shown.length + (overflow ? 1 : 0);
+    const totalSlots = Math.max(12, Math.ceil(used / 6) * 6);
+    for (let i = used; i < totalSlots; i++) html += `<div class="slot"></div>`;
+    $("#box-tray").innerHTML = html;
+    shownSlots = shown.length;
+
+    // List of what's in the box
+    $("#box-list").innerHTML = lines().map(({ p, qty }) => {
+      const sub = hasPrice(p)
+        ? `${money(p.price)}${p.unit ? " " + esc(p.unit) : ""} · ${money(p.price * qty)}`
+        : "Price on request";
+      return `<li class="box-line">
+        <span class="thumb" style="--tint:${tint(p)}">${artSVG(p.art)}</span>
+        <span class="line-name">${esc(p.name)}<small>${sub}</small></span>
+        ${stepperHTML(p, "line")}
+        <button type="button" class="remove" data-act="remove" data-id="${esc(p.id)}" data-scope="line" aria-label="Remove ${esc(p.name)} from your box">${ICONS.close}</button>
+      </li>`;
+    }).join("");
+
+    const t = totals();
+    let summary = "";
+    if (n) {
+      summary += `<span><span class="big">${n}</span> ${plural(n, "treat", "treats")} · ${t.flavours} ${plural(t.flavours, "flavour", "flavours")}</span>`;
+      if (t.total > 0) summary += `<span class="total"><small>${t.unpriced ? "Priced items" : "Estimated total"}</small>${money(t.total)}</span>`;
+      const note = t.total <= 0
+        ? "We'll send you the price for your box when we confirm your order."
+        : t.unpriced
+          ? "Some treats are priced on request — we'll confirm your final total."
+          : "We'll confirm your final total when we reply.";
+      summary += `<span class="note">${note}</span>`;
+    }
+    $("#box-summary").innerHTML = summary;
+
+    $("#box-empty").hidden = n > 0;
+    $("#box-list").hidden = n === 0;
+    $("#clear-box").hidden = n === 0;
+    updateMobileBar();
+  }
+
+  function bump() {
+    const b = $("#box-btn");
+    b.classList.remove("bump");
+    void b.offsetWidth;
+    b.classList.add("bump");
+  }
+
+  /* ---------- clicks & typing on any quantity control ---------- */
+  document.addEventListener("click", e => {
+    const el = e.target.closest("[data-act]");
+    if (!el || el.tagName === "INPUT") return;
+    const { act, id, scope } = el.dataset;
+    if (act === "inc") setQty(id, (box[id] || 0) + 1, scope);
+    else if (act === "dec") setQty(id, (box[id] || 0) - 1, scope);
+    else if (act === "remove") setQty(id, 0, scope);
+  });
+  document.addEventListener("change", e => {
+    const el = e.target;
+    if (el.matches && el.matches('input[data-act="qty"]')) setQty(el.dataset.id, parseInt(el.value, 10) || 0, el.dataset.scope);
+  });
+  document.addEventListener("keydown", e => {
+    const el = e.target;
+    if (e.key === "Enter" && el.matches && el.matches('input[data-act="qty"]')) { e.preventDefault(); el.blur(); }
+  });
+
+  $("#clear-box").addEventListener("click", () => {
+    if (!count()) return;
+    if (!window.confirm("Empty your treat box?")) return;
+    box = {};
+    store.set(KEY_BOX, box);
+    PRODUCTS.forEach(p => refreshControls(p.id));
+    renderBox();
+    hideDone();
+  });
+
+  /* ---------- order form ---------- */
+  const form = $("#order-form");
+  const fields = { name: $("#f-name"), phone: $("#f-phone"), date: $("#f-date"), address: $("#f-address"), notes: $("#f-notes") };
+
+  function setupForm() {
+    // Earliest date = today (local time)
+    const now = new Date();
+    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    fields.date.min = today;
+
+    if (ORDERING.delivery === false) $("#method-field").hidden = true;
+
+    // Restore what the customer typed last time (this browser only)
+    const saved = store.get(KEY_FORM, {});
+    ["name", "phone", "address", "notes"].forEach(k => { if (typeof saved[k] === "string") fields[k].value = saved[k]; });
+    if (typeof saved.date === "string" && saved.date >= today) fields.date.value = saved.date;
+    if (saved.method === "Delivery" && ORDERING.delivery !== false) form.querySelector('input[value="Delivery"]').checked = true;
+    syncMethod();
+
+    form.addEventListener("input", () => {
+      store.set(KEY_FORM, { ...readForm() });
+      const err = $("#form-error");
+      if (err.textContent) validate(readForm(), true);
+    });
+    form.addEventListener("change", e => { if (e.target.name === "method") syncMethod(); });
+
+    // Buttons depend on which contact details are set in config.js
+    if (!WA) {
+      $("#send-label").textContent = "Copy my order";
+      $("#send-btn").classList.remove("btn-wa");
+      $("#send-btn svg").remove();
+      $("#copy-btn").hidden = true;
+    }
+    if (EMAIL) $("#email-btn").hidden = false;
+    if (ORDERING.note) $("#order-fine").textContent = ORDERING.note + " " + $("#order-fine").textContent;
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const data = readForm();
+      if (!validate(data)) return;
+      const msg = buildMessage(data);
+      lastMessage = msg;
+      if (WA) {
+        const url = `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
+        window.open(url, "_blank", "noopener");
+        showDone("whatsapp", url);
+      } else {
+        copyText(msg).then(ok => showDone(ok ? "copied" : "copy-failed"));
+      }
+    });
+
+    $("#copy-btn").addEventListener("click", () => {
+      const data = readForm();
+      if (!validate(data)) return;
+      lastMessage = buildMessage(data);
+      copyText(lastMessage).then(ok => toast(ok ? "Order copied — paste it into a message to us" : "Couldn't copy automatically, sorry"));
+    });
+
+    $("#email-btn").addEventListener("click", () => {
+      const data = readForm();
+      if (!validate(data)) return;
+      const msg = buildMessage(data);
+      const subject = `Treat box order – ${data.name}`;
+      window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}`;
+      showDone("email");
+    });
+
+    $("#done-edit").addEventListener("click", hideDone);
+    $("#done-new").addEventListener("click", () => {
+      box = {};
+      store.set(KEY_BOX, box);
+      fields.date.value = "";
+      fields.notes.value = "";
+      store.set(KEY_FORM, readForm());
+      PRODUCTS.forEach(p => refreshControls(p.id));
+      renderBox();
+      hideDone();
+      document.getElementById("flavours").scrollIntoView({ behavior: "smooth" });
+    });
+  }
+
+  function syncMethod() {
+    const delivery = form.querySelector('input[name="method"]:checked').value === "Delivery";
+    $("#address-field").hidden = !delivery;
+  }
+
+  function readForm() {
+    const methodEl = form.querySelector('input[name="method"]:checked');
+    return {
+      name: fields.name.value.trim(),
+      phone: fields.phone.value.trim(),
+      date: fields.date.value,
+      method: ORDERING.delivery === false ? "Collection" : (methodEl ? methodEl.value : "Collection"),
+      address: fields.address.value.trim(),
+      notes: fields.notes.value.trim()
+    };
+  }
+
+  function validate(d, quiet) {
+    const problems = [];
+    const mark = (el, bad) => el.setAttribute("aria-invalid", bad ? "true" : "false");
+    const phoneDigits = d.phone.replace(/\D/g, "");
+    mark(fields.name, !d.name);
+    mark(fields.phone, phoneDigits.length < 9);
+    mark(fields.address, d.method === "Delivery" && !d.address);
+    if (!count()) problems.push("Your box is empty — add some treats first.");
+    if (!d.name) problems.push("Please add your name.");
+    if (phoneDigits.length < 9) problems.push("Please add a cell number we can reach you on.");
+    if (d.method === "Delivery" && !d.address) problems.push("Please add your delivery address or area.");
+    $("#form-error").textContent = problems[0] || "";
+    if (problems.length && !quiet) {
+      const first = $('#order-form [aria-invalid="true"]');
+      if (!count()) document.getElementById("box").scrollIntoView({ behavior: "smooth" });
+      else if (first) first.focus();
+    }
+    return problems.length === 0;
+  }
+
+  function prettyDate(iso) {
+    if (!iso) return "";
+    const d = new Date(iso + "T12:00:00");
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString("en-ZA", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function buildMessage(d) {
+    const out = [];
+    out.push(`Hi ${NAME}! 🍭 I'd like to order a treat box:`);
+    out.push("");
+    lines().forEach(({ p, qty }) => {
+      out.push(`• ${qty} × ${p.name}${hasPrice(p) ? ` (${money(p.price * qty)})` : ""}`);
+    });
+    out.push("");
+    out.push(`Total treats: ${count()}`);
+    const t = totals();
+    if (t.total > 0) out.push(t.unpriced ? `Priced items: ${money(t.total)} (+ items priced on request)` : `Estimated total: ${money(t.total)}`);
+    out.push("");
+    out.push(`Name: ${d.name}`);
+    out.push(`Cell: ${d.phone}`);
+    if (d.date) out.push(`Needed by: ${prettyDate(d.date)}`);
+    out.push(d.method === "Delivery" ? `Delivery to: ${d.address}` : "Collection");
+    if (d.notes) out.push(`Notes: ${d.notes}`);
+    return out.join("\n");
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(() => true, () => legacyCopy(text));
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  function showDone(kind, url) {
+    const texts = {
+      whatsapp: ["Almost done!", "WhatsApp has opened with your order filled in — just press send there. We'll reply to confirm everything."],
+      email: ["Almost done!", "Your email app has opened with your order filled in — just press send. We'll reply to confirm everything."],
+      copied: ["Order copied!", "Your order is copied. Paste it into a WhatsApp or SMS to us and we'll confirm everything."],
+      "copy-failed": ["Here's your order", ""]
+    };
+    const [title, text] = texts[kind] || texts.copied;
+    $("#done-title").textContent = title;
+    const p = $("#done-text");
+    if (kind === "copy-failed") {
+      p.innerHTML = `Copy the text below and send it to us:<textarea class="input" rows="8" readonly style="margin-top:12px">${esc(lastMessage)}</textarea>`;
+    } else {
+      p.textContent = text;
+    }
+    const again = $("#done-again");
+    again.hidden = kind !== "whatsapp";
+    if (url) again.href = url;
+    $("#order-fields").hidden = true;
+    $("#order-done").hidden = false;
+  }
+  function hideDone() {
+    $("#order-fields").hidden = false;
+    $("#order-done").hidden = true;
+  }
+
+  /* ---------- toast ---------- */
+  let toastTimer = 0;
+  function toast(text, withLink) {
+    const t = $("#toast");
+    t.innerHTML = `<span>${esc(text)}</span>${withLink ? '<a href="#box">View box</a>' : ""}`;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+  $("#toast").addEventListener("click", e => { if (e.target.closest("a")) $("#toast").classList.remove("show"); });
+
+  /* ---------- mobile "review your box" bar ---------- */
+  let boxInView = false;
+  function updateMobileBar() {
+    const bar = $("#mobile-bar");
+    const show = count() > 0 && !boxInView;
+    bar.classList.toggle("show", show);
+    bar.setAttribute("aria-hidden", String(!show));
+    bar.tabIndex = show ? 0 : -1;
+  }
+
+  /* ---------- content from config ---------- */
+  function renderHeroTreats() {
+    const arts = ["oreo-dark", "bark-nut", "oreo-pink", "minibars", "oreo-white"];
+    $("#hero-treats").innerHTML = arts.map(a => `<span class="bubble">${artSVG(a)}</span>`).join("");
+  }
+
+  function renderAbout() {
+    const paras = Array.isArray(CFG.about) ? CFG.about : [];
+    $("#about-text").innerHTML = paras.map(t => `<p>${esc(t)}</p>`).join("");
+  }
+
+  function renderGallery() {
+    const photos = (Array.isArray(CFG.gallery) ? CFG.gallery : []).filter(g => g && g.src);
+    if (!photos.length) {
+      $$("[data-gallery-link]").forEach(a => a.remove());
+      return;
+    }
+    $("#gallery").hidden = false;
+    $("#gallery-grid").innerHTML = photos.map(g =>
+      `<figure class="reveal"><img src="${esc(g.src)}" alt="${esc(g.caption || "Sweet Pops SA treats")}" loading="lazy">${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ""}</figure>`
+    ).join("");
+  }
+
+  function localNumber(intl) {
+    // 27821234567 -> 082 123 4567 (South African mobile numbers)
+    if (/^27\d{9}$/.test(intl)) { const n = "0" + intl.slice(2); return `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`; }
+    return "+" + intl;
+  }
+
+  function renderContact() {
+    const items = [];
+    if (WA) items.push({ href: `https://wa.me/${WA}`, ic: ICONS.chat, title: "WhatsApp", text: BIZ.phoneDisplay || localNumber(WA), ext: true });
+    if (EMAIL) items.push({ href: `mailto:${EMAIL}`, ic: ICONS.mail, title: "Email", text: EMAIL });
+    if (BIZ.area) items.push({ ic: ICONS.pin, title: "Based in", text: BIZ.area });
+    if (BIZ.instagram) items.push({ href: BIZ.instagram, ic: ICONS.insta, title: "Instagram", text: handle(BIZ.instagram), ext: true });
+    if (BIZ.facebook) items.push({ href: BIZ.facebook, ic: ICONS.fb, title: "Facebook", text: handle(BIZ.facebook), ext: true });
+    if (BIZ.tiktok) items.push({ href: BIZ.tiktok, ic: ICONS.tiktok, title: "TikTok", text: handle(BIZ.tiktok), ext: true });
+    if (!items.length) items.push({ href: "#box", ic: ICONS.box, title: "Order online", text: "Build your treat box and send it to us." });
+
+    $("#contact-grid").innerHTML = items.map(i => {
+      const inner = `<span class="ic">${i.ic}</span><span><strong>${esc(i.title)}</strong><span>${esc(i.text)}</span></span>`;
+      if (!i.href) return `<div class="contact-card reveal">${inner}</div>`;
+      const ext = i.ext ? ' target="_blank" rel="noopener"' : "";
+      return `<a class="contact-card reveal" href="${esc(i.href)}"${ext}>${inner}</a>`;
+    }).join("");
+
+    $("#year").textContent = new Date().getFullYear();
+    if (BIZ.area) $("#footer-area").textContent = " · " + BIZ.area;
+  }
+  function handle(url) {
+    const m = String(url).replace(/\/+$/, "").match(/([^/]+)$/);
+    return m ? (m[1].startsWith("@") ? m[1] : "@" + m[1]) : url;
+  }
+
+  /* ---------- header: shadow, mobile menu, active link ---------- */
+  function setupHeader() {
+    const header = $("#header");
+    const menuBtn = $("#menu-btn");
+    const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 8);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    const closeMenu = () => { header.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false"); menuBtn.setAttribute("aria-label", "Open menu"); };
+    menuBtn.addEventListener("click", () => {
+      const open = !header.classList.contains("open");
+      header.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", String(open));
+      menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    });
+    $$("#main-nav a").forEach(a => a.addEventListener("click", closeMenu));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+    document.addEventListener("click", e => { if (!header.contains(e.target)) closeMenu(); });
+
+    if (!("IntersectionObserver" in window)) return;
+    const links = new Map($$("#main-nav a[data-nav]").map(a => [a.dataset.nav, a]));
+    const spy = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        links.forEach(a => a.classList.remove("active"));
+        const id = en.target.id === "how" ? "box" : en.target.id;
+        const link = links.get(id);
+        if (link) link.classList.add("active");
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    ["top", "flavours", "box", "how", "gallery", "about", "contact"].forEach(id => { const s = document.getElementById(id); if (s) spy.observe(s); });
+
+    const boxObs = new IntersectionObserver(entries => {
+      boxInView = entries[0].isIntersecting;
+      updateMobileBar();
+    }, { rootMargin: "0px 0px -20% 0px" });
+    boxObs.observe(document.getElementById("box"));
+  }
+
+  function setupReveal() {
+    const els = $$(".reveal");
+    if (!("IntersectionObserver" in window)) { els.forEach(el => el.classList.add("in")); return; }
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    els.forEach(el => io.observe(el));
+  }
+
+  /* ---------- go ---------- */
+  renderHeroTreats();
+  renderCards();
+  renderFilters();
+  renderAbout();
+  renderGallery();
+  renderContact();
+  renderBox();
+  setupForm();
+  setupHeader();
+  setupReveal();
+
+  if (!WA && !EMAIL) console.warn("Sweet Pops SA: no WhatsApp number or email set in js/config.js — customers can only copy their order.");
+})();
