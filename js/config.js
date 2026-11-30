@@ -130,6 +130,17 @@ window.SWEETPOPS = {
       price: 15,
       unit: "each"
     },
+    {
+      id: "christmas-oreo-pops",
+      name: "Christmas Oreo Pops",
+      category: "pops",
+      badge: "Christmas",
+      art: "pop-choc",
+      photo: "images/photos/christmas-oreo-pops.jpg",
+      description: "Oreo pops on a stick, dipped in white chocolate and decorated with festive toppers, gold glitter and colourful sprinkles: holly, candy canes, presents, baubles and snowflakes.",
+      price: null,
+      unit: "each"
+    },
 
     // ---- Individually wrapped treats: R20 each ----
     {
@@ -334,6 +345,7 @@ window.SWEETPOPS = {
      The Gallery section stays hidden until at least one photo is listed.
      ------------------------------------------------------------------- */
   gallery: [
+    { src: "images/photos/gallery-christmas-oreo-pops.jpg", caption: "Christmas Oreo Pops" },
     { src: "images/photos/gallery-christmas-oreos.jpg", caption: "Christmas Oreos" },
     { src: "images/photos/gallery-chocolate-hearts.jpg", caption: "Chocolate hearts" },
     { src: "images/photos/gallery-candy-pops.jpg",      caption: "Candy Pops – mix & match" },
