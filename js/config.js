@@ -75,7 +75,7 @@ window.SWEETPOPS = {
       category: "pops",
       badge: "Mix & match",
       art: "pop-flower",
-      photo: "",
+      photo: "images/photos/flower-oreo-pops.jpg",
       description: "Sweet little treats on a stick: Oreo pops in a candy coating, decorated with sugar flowers and gold sprinkles.",
       price: 15,
       unit: "each"
@@ -86,7 +86,7 @@ window.SWEETPOPS = {
       category: "pops",
       badge: "Mix & match",
       art: "pop-heart",
-      photo: "",
+      photo: "images/photos/sweetheart-pops.jpg",
       description: "Candy-coated pops topped with a chocolate heart and a drizzle of white chocolate.",
       price: 15,
       unit: "each"
@@ -97,7 +97,7 @@ window.SWEETPOPS = {
       category: "pops",
       badge: "Mix & match",
       art: "pop-monster",
-      photo: "",
+      photo: "images/photos/monster-munch-pops.jpg",
       description: "Cheeky little monsters on a stick, with googly eyes and a sweetie nose. A hit with kids.",
       price: 15,
       unit: "each"
@@ -110,7 +110,7 @@ window.SWEETPOPS = {
       category: "wrapped",
       badge: "",
       art: "pop-choc",
-      photo: "",
+      photo: "images/photos/chocolate-oreo-pops.jpg",
       description: "Oreos on a stick, dipped in chocolate and finished with gold sprinkles, sugar flowers or festive sprinkles. Individually wrapped.",
       price: 20,
       unit: "each"
@@ -121,7 +121,7 @@ window.SWEETPOPS = {
       category: "wrapped",
       badge: "Christmas",
       art: "oreo-holly",
-      photo: "",
+      photo: "images/photos/holly-oreos.jpg",
       description: "Chocolate-dipped Oreos topped with a sugar holly decoration. Individually wrapped.",
       price: 20,
       unit: "each"
@@ -132,7 +132,7 @@ window.SWEETPOPS = {
       category: "wrapped",
       badge: "",
       art: "pretzel",
-      photo: "",
+      photo: "images/photos/pretzel-surprises.jpg",
       description: "Crunchy pretzels with marshmallow and chocolate, topped with sprinkles. Wrapped in a paper case.",
       price: 20,
       unit: "each"
@@ -143,7 +143,7 @@ window.SWEETPOPS = {
       category: "wrapped",
       badge: "Christmas",
       art: "reindeer",
-      photo: "",
+      photo: "images/photos/reindeer-pretzels.jpg",
       description: "Pretzel sticks dipped in chocolate, with candy eyes and a bright red nose.",
       price: 20,
       unit: "each"
@@ -154,7 +154,7 @@ window.SWEETPOPS = {
       category: "wrapped",
       badge: "",
       art: "nutbar",
-      photo: "",
+      photo: "images/photos/chocolate-nut-bars.jpg",
       description: "Chocolate bars packed with peanuts and pecans. Individually wrapped.",
       price: 20,
       unit: "each"
@@ -167,7 +167,7 @@ window.SWEETPOPS = {
       category: "boxes",
       badge: "Gift idea",
       art: "giftbox",
-      photo: "",
+      photo: "images/photos/gift-box.jpg",
       description: "Hand-made chocolates and dipped Oreos, packed in a kraft gift box.",
       includes: [
         "2 × Chocolate with nuts",
@@ -185,7 +185,7 @@ window.SWEETPOPS = {
       category: "boxes",
       badge: "Gift idea",
       art: "happybox",
-      photo: "",
+      photo: "images/photos/little-box-of-happiness.jpg",
       description: "A bigger box of dipped treats, perfect as a gift.",
       includes: [
         "2 × Oreos dipped in chocolate",
@@ -282,5 +282,13 @@ window.SWEETPOPS = {
      The Gallery section stays hidden until at least one photo is listed.
      ------------------------------------------------------------------- */
   gallery: [
+    { src: "images/photos/gallery-candy-pops.jpg",      caption: "Candy Pops – mix & match" },
+    { src: "images/photos/gallery-pop-flower.jpg",      caption: "Chocolate Oreo Pop with sugar flowers" },
+    { src: "images/photos/gallery-happiness-box.jpg",   caption: "Little Box of Happiness" },
+    { src: "images/photos/gallery-pop-festive.jpg",     caption: "Festive Oreo Pop" },
+    { src: "images/photos/gallery-wrapped-treats.jpg",  caption: "Wrapped treats" },
+    { src: "images/photos/gallery-pop-butterfly.jpg",   caption: "Oreo Pop with butterfly" },
+    { src: "images/photos/gallery-chocolate-bars.jpg",  caption: "Chocolate bars" },
+    { src: "images/photos/gallery-treat-table.jpg",     caption: "A table full of treats" }
   ]
 };
