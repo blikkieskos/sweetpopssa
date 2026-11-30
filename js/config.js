@@ -77,6 +77,7 @@ window.SWEETPOPS = {
     { id: "boxes",   label: "Gift Boxes" },
     { id: "oreo",    label: "Oreo Dips" },
     { id: "bark",    label: "Chocolate Bark" },
+    { id: "chocolates", label: "Chocolates" },
     { id: "bars",    label: "Mini Bars" }
   ],
 
@@ -224,6 +225,30 @@ window.SWEETPOPS = {
       unit: "per box"
     },
 
+    // ---- Added 30 Nov 2026 from Mom's photos (prices to be set on the admin page) ----
+    {
+      id: "christmas-oreos",
+      name: "Christmas Oreos",
+      category: "oreo",
+      badge: "Christmas",
+      art: "oreo-holly",
+      photo: "images/photos/christmas-oreos.jpg",
+      description: "Oreos dipped in milk or white chocolate and topped with festive sugar decorations: Santa, holly, stockings, gingerbread men, bells and presents.",
+      price: null,
+      unit: "each"
+    },
+    {
+      id: "chocolate-hearts",
+      name: "Chocolate Hearts",
+      category: "chocolates",
+      badge: "New",
+      art: "pop-heart",
+      photo: "images/photos/chocolate-hearts.jpg",
+      description: "Little chocolate hearts in milk chocolate and pink, drizzled with white chocolate and finished with colourful sprinkles.",
+      price: null,
+      unit: "each"
+    },
+
     // ---- From the first menu (prices still to confirm) ----
     {
       id: "oreo-dip",
@@ -309,6 +334,8 @@ window.SWEETPOPS = {
      The Gallery section stays hidden until at least one photo is listed.
      ------------------------------------------------------------------- */
   gallery: [
+    { src: "images/photos/gallery-christmas-oreos.jpg", caption: "Christmas Oreos" },
+    { src: "images/photos/gallery-chocolate-hearts.jpg", caption: "Chocolate hearts" },
     { src: "images/photos/gallery-candy-pops.jpg",      caption: "Candy Pops – mix & match" },
     { src: "images/photos/gallery-pop-flower.jpg",      caption: "Chocolate Oreo Pop with sugar flowers" },
     { src: "images/photos/gallery-happiness-box.jpg",   caption: "Little Box of Happiness" },
