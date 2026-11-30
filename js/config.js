@@ -57,6 +57,11 @@ window.SWEETPOPS = {
   stock: {
     repo: "blikkieskos/sweetpopssa",
     branch: "main",
+    // Where the admin page's files are published (GitHub Pages). The treat list it
+    // saves (data/catalog.json) and uploaded photos (images/uploads/) load from here,
+    // so they show on any host without re-uploading.
+    base: "https://blikkieskos.github.io/sweetpopssa/",
+    catalogPath: "data/catalog.json",
     path: "data/stock.json",
     url: "https://blikkieskos.github.io/sweetpopssa/data/stock.json",
     // The admin password lock: the GitHub website key, encrypted with the admin password.
@@ -76,7 +81,8 @@ window.SWEETPOPS = {
   ],
 
   /* -------------------------------------------------------------------
-     TREATS  (prices here are the starting values — the admin page overrides them)
+     TREATS — the starting list. Once Mom saves treats on the admin page, the
+     website uses data/catalog.json instead and this list is only a fallback.
      price    : a number like 15 or 12.50 — or null to show "Price on request"
      unit     : what the price is for, e.g. "each", "per box", "pack of 6"
      badge    : little label on the card ("" for none)

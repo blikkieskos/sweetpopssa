@@ -1,11 +1,13 @@
 /* =====================================================================
-   Sweet Pops SA — admin page: stock, quantities & prices
+   Sweet Pops SA — admin page: treats, photos, stock & prices
    ---------------------------------------------------------------------
-   Lists every treat from js/config.js with its picture, price, quantity
-   and an In stock / Out of stock switch. "Save changes" writes
-   data/stock.json to the website's GitHub repo through the GitHub API;
+   Mom manages the whole treat list here: add, edit, hide or delete treats,
+   upload photos, set prices, quantities and In stock / Out of stock.
+   "Save changes" writes data/catalog.json (and any new photos into
+   images/uploads/) to the website's GitHub repo through the GitHub API;
    GitHub Pages republishes it about a minute later and the website
-   (js/app.js) reads it on every visit.
+   (js/app.js) reads it on every visit. Before the first save, the list
+   starts from js/config.js plus data/stock.json.
 
    PASSWORD LOCK
    Saving needs a GitHub fine-grained token ("website key") with
@@ -20,11 +22,12 @@
 
   const CFG = window.SWEETPOPS || {};
   const S = CFG.stock || {};
-  const PRODUCTS = Array.isArray(CFG.products) ? CFG.products : [];
   const CURRENCY = CFG.currency || "R";
   const PV = CFG.photoVersion ? "?v=" + encodeURIComponent(CFG.photoVersion) : "";
   const BRANCH = S.branch || "main";
   const API_BASE = `https://api.github.com/repos/${S.repo}/contents/`;
+  const DATA_BASE = S.base || "";
+  const CATALOG_PATH = S.catalogPath || "data/catalog.json";
   const STOCK_PATH = S.path;
   const LOCK_PATH = S.lockPath || "data/admin-key.json";
   const LOCK_URL = S.lockUrl || "";
@@ -33,6 +36,7 @@
   const ITERATIONS = 600000;
   const MIN_PW = 8;
   const LOW = 5;
+  const MAX_SIDE = 1200;                          // uploaded photos are scaled down to this
   const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
   const TINTS = {
@@ -53,7 +57,9 @@
   const priceText = n => (validPrice(n) ? (Number.isInteger(n) ? String(n) : n.toFixed(2)) : "");
   const qtyText = n => (validQty(n) ? String(n) : "");
   const clone = o => JSON.parse(JSON.stringify(o));
-  const byId = new Map(PRODUCTS.map(p => [p.id, p]));
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const slugify = s => String(s).toLowerCase().replace(/&/g, " and ").normalize("NFKD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
   // UTF-8 text <-> base64 (the GitHub API sends and receives file content as base64)
   function toBase64(text) { return bytesToB64(new TextEncoder().encode(text)); }
@@ -141,40 +147,95 @@
     return ok ? o : null;
   }
 
+  /* ---------- the treat list (catalog) ---------- */
+  // One treat, always with the same fields in the same order (so changes can be compared)
+  function normProduct(o) {
+    if (!o || typeof o !== "object" || typeof o.id !== "string" || !/^[a-z0-9-]{1,60}$/.test(o.id)) return null;
+    const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const name = str(o.name, 80);
+    if (!name) return null;
+    const photo = typeof o.photo === "string" && /^images\/[\w\/.-]+\.(jpe?g|png|webp)$/i.test(o.photo) && o.photo.indexOf("..") < 0 ? o.photo : "";
+    const p = {
+      id: o.id,
+      name,
+      category: str(o.category, 40) || "other",
+      badge: str(o.badge, 24),
+      description: str(o.description, 600),
+      includes: Array.isArray(o.includes) ? o.includes.filter(i => typeof i === "string" && i.trim()).slice(0, 20).map(i => i.trim().slice(0, 80)) : [],
+      unit: str(o.unit, 24),
+      price: validPrice(o.price) ? Math.round(o.price * 100) / 100 : null,
+      photo,
+      art: str(o.art, 30),
+      inStock: o.inStock !== false,
+      qty: validQty(o.qty) ? o.qty : null,
+      hidden: o.hidden === true
+    };
+    if (p.qty === 0) p.inStock = false;
+    return p;
+  }
+  function catLabel(id) {
+    const c = (CFG.categories || []).find(x => x.id === id);
+    return c ? c.label : id;
+  }
+  function ensureCats(cat) {
+    cat.products.forEach(p => {
+      if (!cat.categories.some(c => c.id === p.category)) cat.categories.push({ id: p.category, label: catLabel(p.category) });
+    });
+    return cat;
+  }
+  function normCatalog(data) {
+    const seen = new Set();
+    const products = (data && Array.isArray(data.products) ? data.products : [])
+      .map(normProduct).filter(p => p && !seen.has(p.id) && seen.add(p.id));
+    const categories = (data && Array.isArray(data.categories) ? data.categories : [])
+      .filter(c => c && typeof c.id === "string" && typeof c.label === "string" && c.id !== "all")
+      .map(c => ({ id: c.id.slice(0, 40), label: c.label.trim().slice(0, 40) }));
+    return ensureCats({ categories, products });
+  }
+  // Before the first save: the treats from js/config.js with the stock & prices from data/stock.json
+  function fromConfig(stockData) {
+    const items = (stockData && stockData.items) || {};
+    const products = (CFG.products || []).map(p => {
+      const s = items[p.id] || {};
+      return normProduct(Object.assign({}, p, {
+        inStock: typeof s.inStock === "boolean" ? s.inStock : true,
+        price: s.price === null ? null : validPrice(s.price) ? s.price : p.price,
+        qty: validQty(s.qty) ? s.qty : null
+      }));
+    }).filter(Boolean);
+    const categories = (CFG.categories || []).filter(c => c.id !== "all").map(c => ({ id: c.id, label: c.label }));
+    return ensureCats({ categories, products });
+  }
+
   /* ---------- state ---------- */
   let token = "";       // the website key, after unlocking
   let lock = null;      // data/admin-key.json (locked key), null before first setup
-  let saved = {};       // what the website shows now   id -> { inStock, price, qty }
-  let current = {};     // what is on screen
-  let sha = null;       // version of data/stock.json on GitHub (needed to save)
+  let saved = { categories: [], products: [] };    // what the website shows now
+  let current = { categories: [], products: [] };  // what is on screen
+  let catalogSha = null;   // version of data/catalog.json on GitHub (null = not created yet)
   let updatedAt = null;
   let busy = false;
   let setupMode = "first";   // first | change | replace | reset (forgot password)
+  const pending = new Map();   // photo path -> base64 JPEG, not uploaded yet
+  const previews = new Map();  // photo path -> data: URL, so new photos show before GitHub publishes them
+  let editing = null;          // the treat open in the editor
 
-  function defaults() {
-    const out = {};
-    PRODUCTS.forEach(p => { out[p.id] = { inStock: true, price: validPrice(p.price) ? p.price : null, qty: null }; });
-    return out;
+  const find = id => current.products.find(p => p.id === id);
+  const isOut = p => !p.inStock || p.qty === 0;
+
+  function diff() {
+    const before = new Map(saved.products.map(p => [p.id, p]));
+    const now = new Map(current.products.map(p => [p.id, p]));
+    const added = current.products.filter(p => !before.has(p.id));
+    const removed = saved.products.filter(p => !now.has(p.id));
+    const edited = current.products.filter(p => before.has(p.id) && JSON.stringify(p) !== JSON.stringify(before.get(p.id)));
+    const order = list => list.filter(p => before.has(p.id) && now.has(p.id)).map(p => p.id).join(",");
+    const moved = order(saved.products) !== order(current.products);
+    let count = added.length + removed.length + edited.length + (moved ? 1 : 0);
+    if (!count && JSON.stringify(saved.categories) !== JSON.stringify(current.categories)) count = 1;
+    return { added, removed, edited, moved, count, before };
   }
-  function merge(base, data) {
-    const items = data && typeof data === "object" ? data.items : null;
-    if (items && typeof items === "object") {
-      Object.keys(items).forEach(id => {
-        const s = items[id];
-        if (!base[id] || !s || typeof s !== "object") return;
-        if (typeof s.inStock === "boolean") base[id].inStock = s.inStock;
-        if (s.price === null) base[id].price = null;
-        else if (validPrice(s.price)) base[id].price = Math.round(s.price * 100) / 100;
-        if (s.qty === null) base[id].qty = null;
-        else if (validQty(s.qty)) base[id].qty = s.qty;
-      });
-    }
-    Object.keys(base).forEach(id => { if (base[id].qty === 0) base[id].inStock = false; });
-    return base;
-  }
-  const isChanged = id => ["inStock", "price", "qty"].some(k => saved[id][k] !== current[id][k]);
-  const changedIds = () => PRODUCTS.map(p => p.id).filter(isChanged);
-  const isOut = s => !s.inStock || s.qty === 0;
+  const rowChanged = (id, d) => d.added.some(p => p.id === id) || d.edited.some(p => p.id === id);
 
   /* ---------- GitHub ---------- */
   function gh(method, path, key, body) {
@@ -233,6 +294,7 @@
   function showView(name) {
     $("#lock").hidden = name !== "lock";
     $("#setup").hidden = name !== "setup";
+    $("#product").hidden = name !== "product";
     $("#editor").hidden = name !== "editor";
     $("#bar").hidden = name !== "editor";
   }
@@ -272,22 +334,43 @@
 
   async function openEditor() {
     showView("editor");
-    setStatus("Loading today's stock…");
-    let data = null;
+    setStatus("Loading your treats…");
+    let cat = null;
+    updatedAt = null;
     try {
-      const res = await readFile(STOCK_PATH, token);
-      if (res.ok) { data = res.data; sha = res.sha; }
-      else if (res.status === 401) { keyExpired(); return; }
-      else if (res.status !== 404) { toast(problemText(res.status), 7000); data = await readPublished(STOCK_PATH, S.url).catch(() => null); }
+      const res = await readFile(CATALOG_PATH, token);
+      if (res.status === 401) { keyExpired(); return; }
+      if (res.ok) {
+        catalogSha = res.sha;
+        if (res.data && Array.isArray(res.data.products)) cat = normCatalog(res.data);
+        updatedAt = res.data && res.data.updated ? new Date(res.data.updated) : null;
+      } else if (res.status === 404) {
+        catalogSha = null;
+      } else {
+        toast(problemText(res.status), 7000);
+        cat = await publishedFallback();
+      }
+      if (!cat) {
+        // No treat list saved yet: start from config.js + the stock file
+        const st = await readFile(STOCK_PATH, token);
+        if (st.status === 401) { keyExpired(); return; }
+        cat = fromConfig(st.ok ? st.data : null);
+        updatedAt = st.ok && st.data && st.data.updated ? new Date(st.data.updated) : updatedAt;
+      }
     } catch (e) {
       toast(problemText(0), 6000);
-      data = await readPublished(STOCK_PATH, S.url).catch(() => null);
+      cat = await publishedFallback();
     }
-    saved = merge(defaults(), data);
+    saved = cat;
     current = clone(saved);
-    updatedAt = data && data.updated ? new Date(data.updated) : null;
+    pending.clear();
     render();
     showStatus();
+  }
+  async function publishedFallback() {
+    const c = await readPublished(CATALOG_PATH, DATA_BASE + CATALOG_PATH).catch(() => null);
+    if (c && Array.isArray(c.products)) return normCatalog(c);
+    return fromConfig(await readPublished(STOCK_PATH, S.url).catch(() => null));
   }
   function keyExpired() {
     token = "";
@@ -295,80 +378,122 @@
     showSetup("replace", problemText(401));
   }
 
-  /* ---------- render ---------- */
+  /* ---------- pictures ---------- */
+  function photoSrc(path) {
+    if (previews.has(path)) return previews.get(path);
+    return (!LOCAL && DATA_BASE && /^images\/uploads\//.test(path) ? DATA_BASE + path : path) + PV;
+  }
   function media(p) {
-    if (p.photo) return `<img src="${esc(p.photo + PV)}" alt="" loading="lazy" decoding="async">`;
-    return `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#art-${esc(p.art)}"></use></svg>`;
+    if (p.photo) return `<img src="${esc(photoSrc(p.photo))}" alt="" loading="lazy" decoding="async">`;
+    return `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#art-${esc(p.art || "pop-choc")}"></use></svg>`;
   }
 
-  function rowHTML(p) {
-    const s = current[p.id];
+  // Phone photos are big: turn them into a ~1200px JPEG (about 100–300 KB)
+  async function prepareImage(file) {
+    if (!file || (file.type && !/^image\//.test(file.type))) throw new Error("not an image");
+    let src = null, w = 0, h = 0, cleanup = () => {};
+    try {
+      src = await createImageBitmap(file, { imageOrientation: "from-image" });
+      w = src.width; h = src.height;
+      cleanup = () => { if (src.close) src.close(); };
+    } catch (e) {
+      const url = URL.createObjectURL(file);
+      src = await new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = reject; im.src = url; });
+      w = src.naturalWidth; h = src.naturalHeight;
+      cleanup = () => URL.revokeObjectURL(url);
+    }
+    if (!w || !h) { cleanup(); throw new Error("empty image"); }
+    const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+    const cw = Math.round(w * scale), ch = Math.round(h * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = cw; canvas.height = ch;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(src, 0, 0, cw, ch);
+    cleanup();
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    const b64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+    return { dataUrl, b64, kb: Math.round(b64.length * 3 / 4 / 1024) };
+  }
+
+  /* ---------- the list ---------- */
+  function rowHTML(p, d) {
     const n = esc(p.name);
     const id = esc(p.id);
-    return `<div class="a-row${isOut(s) ? " is-out" : ""}" data-id="${id}">
+    const classes = ["a-row", isOut(p) ? "is-out" : "", p.hidden ? "is-hidden" : "", rowChanged(p.id, d) ? "changed" : ""].filter(Boolean).join(" ");
+    return `<div class="${classes}" data-id="${id}">
       <span class="a-pic" style="--tint:${TINTS[p.art] || "#FFF2F7"}">${media(p)}</span>
       <div class="a-info">
-        <strong class="a-name">${n}</strong>
+        <div class="a-name-line">
+          <strong class="a-name">${n}</strong>
+          <button type="button" class="a-edit-btn" data-edit="${id}" aria-label="Edit ${n}">✏️ Edit</button>
+        </div>
+        ${p.hidden ? `<span class="a-tag">Hidden from the website</span>` : ""}
         <div class="a-fields">
           <label class="a-price">
             <span class="cur">${esc(CURRENCY)}</span>
             <input class="input" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
-              data-price="${id}" value="${priceText(s.price)}" placeholder="ask" aria-label="Price of ${n} in rand (empty = price on request)">
+              data-price="${id}" value="${priceText(p.price)}" placeholder="ask" aria-label="Price of ${n} in rand (empty = price on request)">
             ${p.unit ? `<span class="unit">${esc(p.unit)}</span>` : ""}
           </label>
           <label class="a-qty">
             <span class="q">Qty</span>
             <input class="input" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="4"
-              data-qty="${id}" value="${qtyText(s.qty)}" placeholder="–" aria-label="How many ${n} you have (empty = not counting)">
+              data-qty="${id}" value="${qtyText(p.qty)}" placeholder="–" aria-label="How many ${n} you have (empty = not counting)">
           </label>
         </div>
       </div>
-      <button type="button" class="a-switch" role="switch" data-toggle="${id}" aria-checked="${s.inStock}" aria-label="${n} in stock">
+      <button type="button" class="a-switch" role="switch" data-toggle="${id}" aria-checked="${p.inStock}" aria-label="${n} in stock">
         <span class="track"><span class="knob"></span></span>
-        <span class="lbl">${s.inStock ? "In stock" : "Out of stock"}</span>
+        <span class="lbl">${p.inStock ? "In stock" : "Out of stock"}</span>
       </button>
     </div>`;
   }
 
-  function render() {
-    const labels = new Map((CFG.categories || []).map(c => [c.id, c.label]));
-    const order = [];
-    (CFG.categories || []).forEach(c => { if (c.id !== "all") order.push(c.id); });
-    PRODUCTS.forEach(p => { if (order.indexOf(p.category) < 0) order.push(p.category); });
+  function groups() {
+    const order = current.categories.map(c => c.id);
+    current.products.forEach(p => { if (order.indexOf(p.category) < 0) order.push(p.category); });
+    return order.map(id => ({
+      id,
+      label: (current.categories.find(c => c.id === id) || { label: catLabel(id) }).label,
+      items: current.products.filter(p => p.category === id)
+    })).filter(g => g.items.length);
+  }
 
-    $("#list").innerHTML = order.map(cat => {
-      const items = PRODUCTS.filter(p => p.category === cat);
-      if (!items.length) return "";
-      const label = esc(labels.get(cat) || cat);
+  function render() {
+    const d = diff();
+    $("#list").innerHTML = groups().map(g => {
+      const label = esc(g.label);
       return `<section class="a-group" aria-label="${label}">
-        <h2>${label} <small>${items.length} ${items.length === 1 ? "treat" : "treats"}</small></h2>
-        <div class="a-rows">${items.map(rowHTML).join("")}</div>
+        <h2>${label} <small>${g.items.length} ${g.items.length === 1 ? "treat" : "treats"}</small></h2>
+        <div class="a-rows">${g.items.map(p => rowHTML(p, d)).join("")}</div>
       </section>`;
-    }).join("");
+    }).join("") || `<p class="a-empty">No treats yet. Tap <b>Add a new treat</b> to start.</p>`;
     refreshAll();
   }
 
-  function refreshRow(id) {
+  function refreshRow(id, d) {
     const row = $(`.a-row[data-id="${id}"]`);
-    if (!row) return;
-    const s = current[id];
-    row.classList.toggle("is-out", isOut(s));
-    row.classList.toggle("changed", isChanged(id));
+    const p = find(id);
+    if (!row || !p) return;
+    row.classList.toggle("is-out", isOut(p));
+    row.classList.toggle("changed", rowChanged(id, d));
     const sw = $(".a-switch", row);
-    sw.setAttribute("aria-checked", String(s.inStock));
-    $(".lbl", sw).textContent = s.inStock ? "In stock" : "Out of stock";
-    const q = $("[data-qty]", row);
-    q.classList.toggle("low", typeof s.qty === "number" && s.qty > 0 && s.qty <= LOW);
+    sw.setAttribute("aria-checked", String(p.inStock));
+    $(".lbl", sw).textContent = p.inStock ? "In stock" : "Out of stock";
+    $("[data-qty]", row).classList.toggle("low", typeof p.qty === "number" && p.qty > 0 && p.qty <= LOW);
   }
   function refreshAll() {
-    PRODUCTS.forEach(p => refreshRow(p.id));
-    const n = changedIds().length;
-    const bad = $$("[data-price][aria-invalid='true'], [data-qty][aria-invalid='true']").length;
-    $("#bar").classList.toggle("dirty", n > 0 || bad > 0);
+    const d = diff();
+    current.products.forEach(p => refreshRow(p.id, d));
+    const bad = $$("#list [data-price][aria-invalid='true'], #list [data-qty][aria-invalid='true']").length;
+    $("#bar").classList.toggle("dirty", d.count > 0 || bad > 0);
     $("#changes").textContent = bad
       ? "Please fix the box in red"
-      : n ? `${n} ${n === 1 ? "change" : "changes"} not saved yet` : "No changes yet";
-    $("#save-btn").disabled = busy || n === 0 || bad > 0;
+      : d.count ? `${d.count} ${d.count === 1 ? "change" : "changes"} not saved yet` : "No changes yet";
+    $("#save-btn").disabled = busy || d.count === 0 || bad > 0;
   }
 
   function showStatus() {
@@ -378,16 +503,19 @@
     setStatus(when ? `Last saved ${when}` : "Ready");
   }
 
-  /* ---------- editing ---------- */
+  /* ---------- quick edits in the list ---------- */
   document.addEventListener("click", e => {
+    const edit = e.target.closest("[data-edit]");
+    if (edit) { openProduct(edit.dataset.edit); return; }
     const sw = e.target.closest("[data-toggle]");
     if (!sw) return;
     const id = sw.dataset.toggle;
-    const s = current[id];
-    s.inStock = !s.inStock;
-    if (s.inStock && s.qty === 0) {
+    const p = find(id);
+    if (!p) return;
+    p.inStock = !p.inStock;
+    if (p.inStock && p.qty === 0) {
       // Back in stock with a count of 0: stop counting until a new number is typed
-      s.qty = null;
+      p.qty = null;
       const q = $(`[data-qty="${id}"]`);
       if (q) { q.value = ""; q.setAttribute("aria-invalid", "false"); }
     }
@@ -396,64 +524,248 @@
 
   document.addEventListener("input", e => {
     const el = e.target;
-    if (!el.matches) return;
+    if (!el.matches || !el.closest("#list")) return;
     if (el.matches("[data-price]")) {
+      const p = find(el.dataset.price);
       const v = parsePrice(el.value);
       el.setAttribute("aria-invalid", v === undefined ? "true" : "false");
-      if (v !== undefined) current[el.dataset.price].price = v;
+      if (p && v !== undefined) p.price = v;
       refreshAll();
     } else if (el.matches("[data-qty]")) {
-      const s = current[el.dataset.qty];
+      const p = find(el.dataset.qty);
       const v = parseQty(el.value);
       el.setAttribute("aria-invalid", v === undefined ? "true" : "false");
-      if (v !== undefined) {
-        s.qty = v;
-        if (v === 0) s.inStock = false;        // none left = out of stock
-        else if (v > 0) s.inStock = true;      // a new count = back in stock
+      if (p && v !== undefined) {
+        p.qty = v;
+        if (v === 0) p.inStock = false;        // none left = out of stock
+        else if (v > 0) p.inStock = true;      // a new count = back in stock
       }
       refreshAll();
     }
   });
   document.addEventListener("change", e => {
     const el = e.target;
-    if (!el.matches || el.getAttribute("aria-invalid") === "true") return;
-    if (el.matches("[data-price]")) el.value = priceText(current[el.dataset.price].price); // tidy "R 85,00" -> "85"
-    if (el.matches("[data-qty]")) el.value = qtyText(current[el.dataset.qty].qty);       // "007" -> "7"
+    if (!el.matches || !el.closest("#list") || el.getAttribute("aria-invalid") === "true") return;
+    const p = find(el.dataset.price || el.dataset.qty);
+    if (!p) return;
+    if (el.matches("[data-price]")) el.value = priceText(p.price); // tidy "R 85,00" -> "85"
+    if (el.matches("[data-qty]")) el.value = qtyText(p.qty);       // "007" -> "7"
   });
   document.addEventListener("keydown", e => {
-    if (e.key === "Enter" && e.target.matches && e.target.matches("[data-price], [data-qty]")) { e.preventDefault(); e.target.blur(); }
+    if (e.key === "Enter" && e.target.matches && e.target.matches("#list [data-price], #list [data-qty]")) { e.preventDefault(); e.target.blur(); }
   });
 
   window.addEventListener("beforeunload", e => {
-    if (token && changedIds().length && !busy) { e.preventDefault(); e.returnValue = ""; }
+    if (token && !busy && (diff().count || pending.size)) { e.preventDefault(); e.returnValue = ""; }
   });
 
-  /* ---------- save stock ---------- */
-  function buildFile() {
-    const items = {};
-    PRODUCTS.forEach(p => {
-      const s = current[p.id];
-      items[p.id] = { inStock: s.inStock, price: s.price, qty: s.qty };
-    });
-    return { updated: new Date().toISOString(), items };
+  /* ---------- add / edit one treat ---------- */
+  function uniqueId(base) {
+    const taken = new Set(current.products.concat(saved.products).map(p => p.id));
+    let id = base || "treat", n = 2;
+    while (taken.has(id)) id = `${base || "treat"}-${n++}`;
+    return id;
   }
-  function commitMessage(ids) {
-    const parts = ids.map(id => {
-      const p = byId.get(id), a = saved[id], b = current[id];
+  function ordinal(n) { return n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"); }
+
+  function fillCategories(selected) {
+    const sel = $("#edit-cat");
+    sel.innerHTML = current.categories.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("") +
+      `<option value="__new">＋ New group…</option>`;
+    sel.value = current.categories.some(c => c.id === selected) ? selected : (current.categories[0] ? current.categories[0].id : "__new");
+    $("#edit-newcat").hidden = sel.value !== "__new";
+  }
+  // Positions within the chosen group; the treat's own spot is pre-selected
+  function fillPositions() {
+    const cat = $("#edit-cat").value;
+    const others = current.products.filter(p => p.category === cat && p.id !== editing.id);
+    const opts = [];
+    for (let i = 0; i <= others.length; i++) {
+      const label = i === 0 ? `1st (top)${others.length ? "" : ""}` : i === others.length ? `${ordinal(i + 1)} (last)` : ordinal(i + 1);
+      opts.push(`<option value="${i}">${others.length ? label : "Only treat in this group"}</option>`);
+    }
+    const sel = $("#edit-pos");
+    sel.innerHTML = opts.join("");
+    let pos = others.length;  // new or moved: at the end
+    if (editing.id && editing.originalCategory === cat) {
+      const inCat = current.products.filter(p => p.category === cat);
+      const idx = inCat.findIndex(p => p.id === editing.id);
+      if (idx >= 0) pos = idx;
+    }
+    sel.value = String(pos);
+  }
+  function showEditPhoto() {
+    const d = editing.draft;
+    const pic = $("#edit-pic");
+    pic.style.setProperty("--tint", TINTS[d.art] || "#FFF2F7");
+    if (editing.newImage) pic.innerHTML = `<img src="${editing.newImage.dataUrl}" alt="">`;
+    else pic.innerHTML = media(d);
+    $("#edit-nophoto").hidden = !editing.newImage && !d.photo;
+    $("#edit-file-label").textContent = editing.newImage || d.photo ? "Change photo" : "Choose a photo";
+  }
+
+  function openProduct(id) {
+    const p = id ? find(id) : null;
+    if (id && !p) return;
+    editing = {
+      id: p ? p.id : null,
+      originalCategory: p ? p.category : null,
+      draft: p ? clone(p) : normProduct({ id: "new", name: "New treat", category: (current.categories[0] || {}).id || "other", unit: "each" }),
+      newImage: null
+    };
+    if (!p) editing.draft.name = "";
+    const d = editing.draft;
+    $("#edit-title").textContent = p ? `Edit: ${p.name}` : "Add a new treat";
+    $("#edit-name").value = d.name;
+    fillCategories(d.category);
+    $("#edit-newcat").value = "";
+    fillPositions();
+    $("#edit-price").value = priceText(d.price);
+    $("#edit-price").setAttribute("aria-invalid", "false");
+    $("#edit-unit").value = d.unit;
+    $("#edit-badge").value = d.badge;
+    $("#edit-desc").value = d.description;
+    $("#edit-incl").value = d.includes.join("\n");
+    $("#edit-hidden").checked = d.hidden;
+    $("#edit-delete").hidden = !p;
+    $("#edit-msg").textContent = "";
+    $("#edit-photo-msg").textContent = "A clear, bright photo works best. It's made smaller automatically.";
+    $("#edit-file").value = "";
+    showEditPhoto();
+    showView("product");
+    window.scrollTo(0, 0);
+    if (!p) setTimeout(() => $("#edit-name").focus({ preventScroll: true }), 50);
+  }
+  function closeProduct(scrollToId) {
+    editing = null;
+    showView("editor");
+    render();
+    const row = scrollToId && $(`.a-row[data-id="${scrollToId}"]`);
+    if (row) {
+      row.scrollIntoView({ block: "center" });
+      row.classList.add("flash");
+      setTimeout(() => row.classList.remove("flash"), 1600);
+    }
+  }
+
+  $("#add-treat").addEventListener("click", () => openProduct(null));
+  $("#add-treat-2").addEventListener("click", () => openProduct(null));
+  $("#edit-cat").addEventListener("change", () => {
+    $("#edit-newcat").hidden = $("#edit-cat").value !== "__new";
+    if ($("#edit-cat").value === "__new") $("#edit-newcat").focus();
+    fillPositions();
+  });
+  $("#edit-price").addEventListener("input", e => {
+    e.target.setAttribute("aria-invalid", parsePrice(e.target.value) === undefined ? "true" : "false");
+  });
+
+  $("#edit-file").addEventListener("change", async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !editing) return;
+    const msg = $("#edit-photo-msg");
+    msg.textContent = "Getting the photo ready…";
+    try {
+      editing.newImage = await prepareImage(file);
+      msg.textContent = `Photo ready (${editing.newImage.kb} KB). It goes online when you save.`;
+    } catch (err) {
+      msg.textContent = "Sorry, that photo couldn't be opened. Please try another one (JPG or PNG).";
+    }
+    e.target.value = "";
+    showEditPhoto();
+  });
+  $("#edit-nophoto").addEventListener("click", () => {
+    if (!editing) return;
+    editing.newImage = null;
+    editing.draft.photo = "";
+    $("#edit-photo-msg").textContent = "No photo: the website will show a drawing instead.";
+    showEditPhoto();
+  });
+
+  $("#edit-form").addEventListener("submit", e => {
+    e.preventDefault();
+    if (!editing) return;
+    const msg = $("#edit-msg");
+    const name = $("#edit-name").value.trim();
+    if (!name) { msg.textContent = "Please give the treat a name."; $("#edit-name").focus(); return; }
+    const price = parsePrice($("#edit-price").value);
+    if (price === undefined) { msg.textContent = "Please check the price (just the number, e.g. 25 or 12.50)."; $("#edit-price").focus(); return; }
+    let category = $("#edit-cat").value;
+    if (category === "__new") {
+      const label = $("#edit-newcat").value.trim();
+      if (!label) { msg.textContent = "Please type a name for the new group."; $("#edit-newcat").focus(); return; }
+      const existing = current.categories.find(c => c.label.toLowerCase() === label.toLowerCase());
+      if (existing) category = existing.id;
+      else {
+        let id = slugify(label) || "group", n = 2;
+        while (id === "all" || current.categories.some(c => c.id === id)) id = `${slugify(label) || "group"}-${n++}`;
+        current.categories.push({ id, label: label.slice(0, 40) });
+        category = id;
+      }
+    }
+    const isNew = !editing.id;
+    const id = editing.id || uniqueId(slugify(name));
+    let photo = editing.draft.photo;
+    if (editing.newImage) {
+      photo = `images/uploads/${id}-${Date.now().toString(36)}.jpg`;
+      pending.set(photo, editing.newImage.b64);
+      previews.set(photo, editing.newImage.dataUrl);
+    }
+    const product = normProduct(Object.assign({}, editing.draft, {
+      id, name, category, price, photo,
+      unit: $("#edit-unit").value,
+      badge: $("#edit-badge").value,
+      description: $("#edit-desc").value,
+      includes: $("#edit-incl").value.split(/\r?\n/),
+      hidden: $("#edit-hidden").checked
+    }));
+    // Put it in the chosen spot within its group
+    const pos = parseInt($("#edit-pos").value, 10) || 0;
+    const rest = current.products.filter(p => p.id !== id);
+    const sameCat = rest.filter(p => p.category === category);
+    let at;
+    if (!sameCat.length) at = rest.length;
+    else if (pos >= sameCat.length) at = rest.indexOf(sameCat[sameCat.length - 1]) + 1;
+    else at = rest.indexOf(sameCat[pos]);
+    rest.splice(at, 0, product);
+    current.products = rest;
+    closeProduct(id);
+    toast(isNew ? `${name} added. Press Save changes to put it on the website.` : "Changes kept. Press Save changes to put them on the website.", 4500);
+  });
+  $("#edit-cancel").addEventListener("click", () => closeProduct(editing && editing.id));
+  $("#edit-delete").addEventListener("click", () => {
+    if (!editing || !editing.id) return;
+    const p = find(editing.id);
+    if (!p || !window.confirm(`Delete "${p.name}"? It disappears from the website when you save. (To keep it for later, tick "Hide" instead.)`)) return;
+    current.products = current.products.filter(x => x.id !== p.id);
+    closeProduct(null);
+    toast(`${p.name} deleted. Press Save changes to update the website.`, 4500);
+  });
+
+  /* ---------- save ---------- */
+  function commitMessage(d) {
+    const names = list => list.map(p => p.name).join(", ");
+    const parts = [];
+    if (d.added.length) parts.push("added " + names(d.added));
+    if (d.removed.length) parts.push("removed " + names(d.removed));
+    d.edited.forEach(p => {
+      const a = d.before.get(p.id);
       const bits = [];
-      if (a.inStock !== b.inStock) bits.push(b.inStock ? "in stock" : "out of stock");
-      if (a.qty !== b.qty) bits.push(b.qty === null ? "not counting" : `${b.qty} left`);
-      if (a.price !== b.price) bits.push(validPrice(b.price) ? money(b.price) : "price on request");
-      return `${p.name}: ${bits.join(", ")}`;
+      if (a.inStock !== p.inStock) bits.push(p.inStock ? "in stock" : "out of stock");
+      if (a.qty !== p.qty) bits.push(p.qty === null ? "not counting" : `${p.qty} left`);
+      if (a.price !== p.price) bits.push(validPrice(p.price) ? money(p.price) : "price on request");
+      const other = Object.keys(p).some(k => ["inStock", "qty", "price"].indexOf(k) < 0 && JSON.stringify(a[k]) !== JSON.stringify(p[k]));
+      if (other) bits.push("details");
+      parts.push(`${p.name}: ${bits.join(", ")}`);
     });
-    const msg = "Stock & prices: " + parts.join("; ");
-    return msg.length > 300 ? `Stock & prices: ${ids.length} treats updated` : msg;
+    if (d.moved) parts.push("new order");
+    const msg = "Treats: " + (parts.join("; ") || "groups updated");
+    return msg.length > 300 ? msg.slice(0, 297) + "…" : msg;
   }
 
   async function save() {
-    const ids = changedIds();
-    if (busy || !ids.length) return;
-    const bad = $("[data-price][aria-invalid='true'], [data-qty][aria-invalid='true']");
+    const d = diff();
+    if (busy || !d.count) return;
+    const bad = $("#list [data-price][aria-invalid='true'], #list [data-qty][aria-invalid='true']");
     if (bad) { bad.focus(); toast("Please fix the box in red first"); return; }
     if (!token) { showLock("Please unlock again to save."); return; }
 
@@ -461,26 +773,44 @@
     $("#save-btn").textContent = "Saving…";
     refreshAll();
     try {
-      const file = buildFile();
-      const r = await writeFile(STOCK_PATH, token, file, commitMessage(ids), sha);
+      // 1. New photos first, so the treat list never points at a missing picture
+      const used = new Map(current.products.filter(p => p.photo).map(p => [p.photo, p]));
+      for (const [path, b64] of Array.from(pending)) {
+        const p = used.get(path);
+        if (!p) { pending.delete(path); continue; }
+        setStatus(`Uploading the photo of ${p.name}…`);
+        const r = await gh("PUT", path, token, { message: `Photo: ${p.name}`, content: b64, branch: BRANCH });
+        if (r.status === 401) { keyExpired(); return; }
+        if (!r.ok && r.status !== 422) { toast(problemText(r.status), 7000); showStatus(); return; }  // 422 = already uploaded
+        pending.delete(path);
+      }
+      // 2. The treat list
+      setStatus("Saving your treats…");
+      const usedCats = new Set(current.products.map(p => p.category));
+      current.categories = current.categories.filter(c => usedCats.has(c.id));
+      const file = { v: 1, updated: new Date().toISOString(), categories: clone(current.categories), products: clone(current.products) };
+      const r = await writeFile(CATALOG_PATH, token, file, commitMessage(d), catalogSha);
       if (r.ok) {
         const j = await r.json();
-        sha = j && j.content ? j.content.sha : sha;
+        catalogSha = j && j.content ? j.content.sha : catalogSha;
         saved = clone(current);
         updatedAt = new Date(file.updated);
+        render();
         showStatus();
         toast("Saved! The website will show it in about a minute.");
       } else if (r.status === 401) {
         keyExpired();
       } else {
         toast(problemText(r.status), 7000);
+        showStatus();
       }
     } catch (e) {
       toast(problemText(0), 6000);
+      showStatus();
     } finally {
       busy = false;
       $("#save-btn").textContent = "Save changes";
-      refreshAll();
+      if (!$("#editor").hidden) refreshAll();
     }
   }
   $("#save-btn").addEventListener("click", save);
@@ -559,9 +889,10 @@
   $("#change-pw").addEventListener("click", () => showSetup("change"));
   $("#replace-key").addEventListener("click", () => showSetup("replace"));
   $("#sign-out").addEventListener("click", () => {
-    if (changedIds().length && !window.confirm("You have changes that aren't saved. Lock anyway?")) return;
+    if ((diff().count || pending.size) && !window.confirm("You have changes that aren't saved. Lock anyway?")) return;
     token = "";
-    sha = null;
+    catalogSha = null;
+    pending.clear();
     session.clear();
     showLock();
     toast("Locked");

@@ -9,7 +9,9 @@
   const CFG = window.SWEETPOPS || {};
   const BIZ = CFG.business || {};
   const ORDERING = CFG.ordering || {};
-  const PRODUCTS = Array.isArray(CFG.products) ? CFG.products : [];
+  // The treat list: starts as config.js, replaced by the admin page's data/catalog.json once it loads
+  const PRODUCTS = Array.isArray(CFG.products) ? CFG.products.slice() : [];
+  let CATEGORIES = Array.isArray(CFG.categories) ? CFG.categories : [];
   const CURRENCY = CFG.currency || "R";
   const NAME = BIZ.name || "Sweet Pops SA";
   const WA = String(BIZ.whatsapp || "").replace(/\D/g, "");
@@ -54,9 +56,13 @@
   const artSVG = name => `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><use href="#art-${esc(name)}"></use></svg>`;
   // A real photo when one is set in config.js, otherwise the drawing
   const PV = CFG.photoVersion ? "?v=" + encodeURIComponent(CFG.photoVersion) : "";
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const DATA_BASE = (CFG.stock && CFG.stock.base) || "";
+  // Photos uploaded on the admin page live on GitHub Pages; the rest ship with the site
+  const photoUrl = path => (!LOCAL && DATA_BASE && /^images\/uploads\//.test(path) ? DATA_BASE + path : path) + PV;
   const media = (p, alt) => p.photo
-    ? `<img src="${esc(p.photo + PV)}" alt="${alt ? esc(p.name) : ""}" loading="lazy" decoding="async">`
-    : artSVG(p.art);
+    ? `<img src="${esc(photoUrl(p.photo))}" alt="${alt ? esc(p.name) : ""}" loading="lazy" decoding="async">`
+    : artSVG(p.art || "pop-choc");
   const plural = (n, one, many) => (n === 1 ? one : many);
 
   const store = {
@@ -71,17 +77,18 @@
   const KEY_FORM = "sweetpops.form.v1";
 
   /* ---------- box state ---------- */
-  let box = cleanBox(store.get(KEY_BOX, {}));
+  // Unknown treats are kept until the treat list has loaded (they may be new ones)
+  let box = cleanBox(store.get(KEY_BOX, {}), true);
   let filter = "all";
   let shownSlots = 0;
   let lastMessage = "";
 
-  function cleanBox(raw) {
+  function cleanBox(raw, keepUnknown) {
     const out = {};
     if (raw && typeof raw === "object") {
       for (const [id, q] of Object.entries(raw)) {
         const n = Math.floor(Number(q));
-        if (byId.has(id) && n > 0) out[id] = clamp(n, 1, 999);
+        if ((keepUnknown || byId.has(id)) && n > 0) out[id] = clamp(n, 1, 999);
       }
     }
     return out;
@@ -89,20 +96,61 @@
   const count = () => Object.values(box).reduce((a, b) => a + b, 0);
   const lines = () => PRODUCTS.filter(p => box[p.id] && !isOut(p)).map(p => ({ p, qty: box[p.id] }));
 
-  /* ---------- stock & prices from the admin page (data/stock.json) ---------- */
-  // Waits at most 2.5 s; if the file can't be read the site uses the prices in config.js.
-  function loadStock() {
-    const S = CFG.stock || {};
-    let url = S.url;
+  /* ---------- treats, stock & prices from the admin page ---------- */
+  // data/catalog.json (the whole treat list) wins; before Mom's first save there is only
+  // data/stock.json (stock & prices for the config.js treats). Each read waits at most 2.5 s;
+  // if nothing can be read the site simply uses js/config.js.
+  function fetchJSON(path, url) {
     // Local preview (python http.server) reads the copy in this folder
-    if (S.path && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) url = S.path;
-    if (!url || !window.fetch) return Promise.resolve(false);
+    if (path && LOCAL) url = path;
+    if (!url || !window.fetch) return Promise.resolve(null);
     const ctl = window.AbortController ? new AbortController() : null;
     const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 2500);
-    const done = ok => { clearTimeout(timer); return ok; };
+    const done = v => { clearTimeout(timer); return v; };
     return fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
       .then(r => (r.ok ? r.json() : null))
-      .then(data => done(applyStock(data)), () => done(false));
+      .then(done, () => done(null));
+  }
+  function loadStock() {
+    const S = CFG.stock || {};
+    const catalogUrl = S.base && S.catalogPath ? S.base + S.catalogPath : "";
+    return fetchJSON(S.catalogPath, catalogUrl).then(cat => {
+      if (applyCatalog(cat)) return true;
+      return fetchJSON(S.path, S.url).then(applyStock);
+    });
+  }
+
+  // Only well-formed treats get through (the file is edited by the admin page)
+  function cleanProduct(o) {
+    if (!o || typeof o !== "object" || typeof o.id !== "string" || !/^[a-z0-9-]{1,60}$/.test(o.id)) return null;
+    if (typeof o.name !== "string" || !o.name.trim()) return null;
+    const str = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const p = {
+      id: o.id, name: str(o.name, 80), category: str(o.category, 40), badge: str(o.badge, 24),
+      description: str(o.description, 600), unit: str(o.unit, 24), art: str(o.art, 30),
+      includes: Array.isArray(o.includes) ? o.includes.filter(i => typeof i === "string" && i.trim()).slice(0, 20).map(i => i.trim().slice(0, 80)) : [],
+      price: typeof o.price === "number" && isFinite(o.price) && o.price > 0 && o.price < 100000 ? Math.round(o.price * 100) / 100 : null,
+      inStock: o.inStock !== false,
+      qty: Number.isInteger(o.qty) && o.qty >= 0 && o.qty < 100000 ? o.qty : null,
+      hidden: o.hidden === true
+    };
+    if (typeof o.photo === "string" && /^images\/[\w\/.-]+\.(jpe?g|png|webp)$/i.test(o.photo) && o.photo.indexOf("..") < 0) p.photo = o.photo;
+    return p;
+  }
+  function applyCatalog(data) {
+    if (!data || typeof data !== "object" || !Array.isArray(data.products)) return false;
+    const list = data.products.map(cleanProduct).filter(p => p && !p.hidden);  // may be empty: everything hidden
+    PRODUCTS.length = 0;
+    byId.clear();
+    list.forEach(p => { if (!byId.has(p.id)) { PRODUCTS.push(p); byId.set(p.id, p); } });
+    const cats = Array.isArray(data.categories)
+      ? data.categories.filter(c => c && typeof c.id === "string" && typeof c.label === "string" && c.id !== "all")
+      : [];
+    if (cats.length) {
+      const all = (CFG.categories || []).find(c => c.id === "all") || { id: "all", label: "All treats" };
+      CATEGORIES = [all].concat(cats.map(c => ({ id: c.id.slice(0, 40), label: c.label.slice(0, 40) })));
+    }
+    return true;
   }
   function applyStock(data) {
     const items = data && typeof data === "object" ? data.items : null;
@@ -211,7 +259,8 @@
     </article>`;
   }
   function renderCards() {
-    $("#flavour-grid").innerHTML = PRODUCTS.map(cardHTML).join("");
+    $("#flavour-grid").innerHTML = PRODUCTS.map(cardHTML).join("") ||
+      `<p class="grid-empty">New treats are on their way. Message us on WhatsApp to hear what's available!</p>`;
     $$("#flavour-grid .card").forEach(card => { card.hidden = filter !== "all" && card.dataset.cat !== filter; });
   }
   function refreshControls(id) {
@@ -221,18 +270,19 @@
   }
 
   function renderFilters() {
-    const cats = (CFG.categories || []).filter(c => c.id === "all" || PRODUCTS.some(p => p.category === c.id));
+    const cats = CATEGORIES.filter(c => c.id === "all" || PRODUCTS.some(p => p.category === c.id));
+    if (!cats.some(c => c.id === filter)) filter = "all";
     const wrap = $("#filters");
-    if (cats.length < 3) { wrap.hidden = true; return; }
+    wrap.hidden = cats.length < 3;
     wrap.innerHTML = cats.map(c => `<button type="button" class="chip" data-filter="${esc(c.id)}" aria-pressed="${c.id === filter}">${esc(c.label)}</button>`).join("");
-    wrap.addEventListener("click", e => {
-      const b = e.target.closest("[data-filter]");
-      if (!b) return;
-      filter = b.dataset.filter;
-      $$(".chip", wrap).forEach(c => c.setAttribute("aria-pressed", String(c === b)));
-      $$("#flavour-grid .card").forEach(card => { card.hidden = filter !== "all" && card.dataset.cat !== filter; });
-    });
   }
+  $("#filters").addEventListener("click", e => {
+    const b = e.target.closest("[data-filter]");
+    if (!b) return;
+    filter = b.dataset.filter;
+    $$("#filters .chip").forEach(c => c.setAttribute("aria-pressed", String(c === b)));
+    $$("#flavour-grid .card").forEach(card => { card.hidden = filter !== "all" && card.dataset.cat !== filter; });
+  });
 
   /* ---------- treat box ---------- */
   function renderBox() {
@@ -656,7 +706,10 @@
 
   // The treat cards wait (briefly) for today's stock & prices from the admin page
   loadStock().then(() => {
+    box = cleanBox(box);          // now that the treat list is known, forget treats that no longer exist
+    store.set(KEY_BOX, box);
     fitBoxToStock();
+    renderFilters();
     renderCards();
     renderFromPrices();
     renderBox();

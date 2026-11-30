@@ -7,10 +7,12 @@ It runs on any web host that serves files: cPanel shared hosting, Netlify, GitHu
 SweetPopsSA-Website/
 ├── index.html        the page (logo + treat pictures are drawn in SVG inside it)
 ├── css/styles.css    look & feel (brand yellow #F7C916, pink #E6246A)
-├── admin.html        Mom's stock & prices page, password-locked (saves data/stock.json via GitHub)
-├── data/stock.json   in stock / out of stock, quantities + current prices (written by admin.html)
+├── admin.html        Mom's admin page, password-locked: treats, photos, stock & prices (saves via GitHub)
+├── data/catalog.json the treat list: names, groups, prices, stock, photos (written by admin.html)
+├── data/stock.json   older stock & prices file, only used until catalog.json exists
 ├── data/admin-key.json  the GitHub website key, encrypted with the admin password (written by admin.html)
-├── js/config.js      ← site settings: WhatsApp no., flavours, About text, photos, starting prices
+├── images/uploads/   photos uploaded on the admin page (written by admin.html)
+├── js/config.js      ← site settings: WhatsApp no., About text, gallery, the starting treat list
 ├── js/app.js         behaviour: flavour cards, pick-&-mix box, order message
 ├── js/admin.js       behaviour of the admin page
 └── images/
@@ -34,20 +36,27 @@ SweetPopsSA-Website/
 After editing `config.js`, change `?v=1` to `?v=2` (and so on) on the `config.js` line near
 the top of `index.html`, so visitors' browsers pick up the new prices straight away.
 
-## Stock & prices: the admin page (for Mom)
+## Treats, photos & stock: the admin page (for Mom)
 
 `admin.html` (e.g. https://sweeetpops.co.za/admin.html) opens only with the **admin password**. It
 lists every treat with its picture, name, price and **Qty**, plus an **In stock / Out of stock**
 switch. Mom types quantities and prices or flips switches, then taps **Save changes**. The page saves
-`data/stock.json` in the GitHub repo, and GitHub Pages republishes it in about a minute.
+`data/catalog.json` in the GitHub repo, and GitHub Pages republishes it in about a minute.
 
-- The website reads `data/stock.json` on every visit. Its prices **override** the prices in
-  `js/config.js`.
+- **Add a new treat** / **Edit** opens the treat editor: photo, name, group (or a new group), position
+  in the group, price and what it's for, a label on the picture, description, "what's inside", and
+  **Hide from the website**. There's also **Delete treat**. "Done" puts the change in the list, and
+  **Save changes** puts everything on the website.
+- **Photos** are scaled down in the browser to about 1200px JPEGs (usually 100–300 KB) and saved to
+  `images/uploads/` in the repo. Both the GitHub copy and sweeetpops.co.za load them from GitHub
+  Pages (`stock.base` in `js/config.js`), so uploaded photos never need an FTP upload.
+- The website reads `data/catalog.json` on every visit, and it **replaces** the treat list in
+  `js/config.js`. Before Mom's first save the admin page starts from `js/config.js` + `data/stock.json`.
+  Groups with no treats left are removed when saving.
 - **Qty:** empty = not counting. A number = how many are left: customers can't put more than that in
   their box, and at 5 or fewer the card says "Only 3 left". At **0** (or with the switch off) the treat
   shows "Out of stock" and can't be added. The site **doesn't count WhatsApp orders by itself**, so Mom
   lowers the Qty after confirming an order.
-- Adding or removing treats, or changing names, pictures and descriptions, still happens in `js/config.js`.
 - **One-time setup (Mike):** saving needs a "website key", a GitHub *fine-grained personal
   access token*. Create one at https://github.com/settings/personal-access-tokens/new with these settings:
   - Repository access: **Only select repositories → sweetpopssa**
@@ -65,8 +74,9 @@ switch. Mom types quantities and prices or flips switches, then taps **Save chan
   page says so, and Mike pastes a new key there.
 - Pick a password that isn't easy to guess. The locked key is public in the repo, so a weak password
   could be cracked offline. The key itself can only change files in this one repo.
-- If the site moves to other hosting (e.g. Afrihost), stock still comes from the GitHub copy
-  (`stock.url` in `js/config.js`), so the admin page keeps working unchanged.
+- If the site moves to other hosting (e.g. Afrihost), the treat list and photos still come from the
+  GitHub copy (`stock.base` in `js/config.js`), so the admin page keeps working unchanged. Only
+  changes to the site's own files (index.html, css, js) need an FTP upload.
 
 ## How ordering works
 
