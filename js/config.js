@@ -179,7 +179,7 @@ window.SWEETPOPS = {
         "2 × Chocolate shells",
         "2 × White chocolate hearts with nuts"
       ],
-      price: 75,
+      price: 85,
       unit: "per box"
     },
     {
