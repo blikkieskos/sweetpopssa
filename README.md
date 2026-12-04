@@ -38,7 +38,7 @@ the top of `index.html`, so visitors' browsers pick up the new prices straight a
 
 ## Treats, photos & stock: the admin page (for Mom)
 
-`admin.html` (e.g. https://sweeetpops.co.za/admin.html) opens only with the **admin password**. It
+`admin.html` (e.g. https://sweetpops.co.za/admin.html) opens only with the **admin password**. It
 lists every treat with its picture, name, price and **Qty**, plus an **In stock / Out of stock**
 switch. Mom types quantities and prices or flips switches, then taps **Save changes**. The page saves
 `data/catalog.json` in the GitHub repo, and GitHub Pages republishes it in about a minute.
@@ -48,7 +48,7 @@ switch. Mom types quantities and prices or flips switches, then taps **Save chan
   **Hide from the website**. There's also **Delete treat**. "Done" puts the change in the list, and
   **Save changes** puts everything on the website.
 - **Photos** are scaled down in the browser to about 1200px JPEGs (usually 100–300 KB) and saved to
-  `images/uploads/` in the repo. Both the GitHub copy and sweeetpops.co.za load them from GitHub
+  `images/uploads/` in the repo. Both the GitHub copy and sweetpops.co.za load them from GitHub
   Pages (`stock.base` in `js/config.js`), so uploaded photos never need an FTP upload.
 - The website reads `data/catalog.json` on every visit, and it **replaces** the treat list in
   `js/config.js`. Before Mom's first save the admin page starts from `js/config.js` + `data/stock.json`.
